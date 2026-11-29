@@ -1,0 +1,263 @@
+local _, ns = ...
+
+-- WoW Forever turns your trackings off when you die, change zone or log in. This turns back on the
+-- ones you had: in Forever several can be on at once (herbs, minerals, treasure, one hunter track),
+-- and each one costs a global cooldown, so one at a time. Out of combat, alive, not on a flight and
+-- not in a battleground or arena; what a fight or a flight cut short comes after it.
+-- What it keeps is what you had on, read a couple of seconds after each change of yours, so one you
+-- turn off yourself stays off. A change around a death, a loading screen or coming back to life
+-- isn't yours, nor two trackings going off at once (the menu turns them off one by one).
+-- And Hunter's Mark: marking a beast puts Track Beasts on, a humanoid Track Humanoids, and so on,
+-- once the Mark's global cooldown is over. Out of combat: in a fight Forever hides which spell you
+-- cast. The idea comes from ForeverTrack, by druidjaidan (MIT)
+local SETTLE = 2 -- a change is yours once it has stood this long with nothing around it
+local STEP = 1.6 -- between two trackings: each costs a global cooldown
+local AFTER_WORLD = 3 -- after a loading screen, the game needs a moment
+local AFTER_LIFE = 1
+local TRIES = 3 -- per tracking and pass, so a refusal can't loop
+local HUNTER_TRACKING = 1 -- the subType of a hunter's tracking in the minimap's list
+local MARK = { [1130] = true, [14323] = true, [14324] = true, [14325] = true } -- Hunter's Mark's ranks
+-- Creature type (its number in the game) and its tracking
+local TYPE_TRACK = { [1] = 1494, [2] = 19879, [3] = 19878, [4] = 19880, [5] = 19882, [6] = 19884, [7] = 19883 }
+-- The names UnitCreatureType gives, in case the game's own list isn't there
+local TYPE_NAMES = {
+	[1] = { "Beast", "Bestia" },
+	[2] = { "Dragonkin", "Dragon", "Dragón", "Dragonante" },
+	[3] = { "Demon", "Demonio" },
+	[4] = { "Elemental" },
+	[5] = { "Giant", "Gigante" },
+	[6] = { "Undead", "No-muerto", "No muerto" },
+	[7] = { "Humanoid", "Humanoide" },
+}
+
+local char -- this character's: { keep = { [name] = true } }
+local seen -- the names on at the last look
+local stamp = 0 -- a change waiting to be kept; a new one (or a death, a loading screen) replaces it
+local quietUntil = 0 -- until then a change isn't yours
+local pass -- turning them back on: { tries = { [name] = n } }
+local pending = false -- one cut short by a fight, a flight or a death: after it
+local typeTracks
+
+local function IsSecret(value)
+	return ns.IsSecret(value)
+end
+
+local function SpellName(id)
+	if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+	return (GetSpellInfo(id))
+end
+
+local function SetTrackingAt(i, on)
+	if C_Minimap and C_Minimap.SetTracking then
+		C_Minimap.SetTracking(i, on)
+	elseif SetTracking then
+		SetTracking(i, on)
+	end
+end
+
+-- The minimap's tracking list: { index, name, active, hunter, spellID }. Nil when it can't tell
+local function Read()
+	if not (C_Minimap and C_Minimap.GetNumTrackingTypes and C_Minimap.GetTrackingInfo) then return end
+	local count = C_Minimap.GetNumTrackingTypes()
+	if type(count) ~= "number" or IsSecret(count) then return end
+	local list = {}
+	for i = 1, count do
+		local info = C_Minimap.GetTrackingInfo(i)
+		if type(info) == "table" then
+			if IsSecret(info.name) or IsSecret(info.active) then return end
+			local id = info.spellID
+			if IsSecret(id) then id = nil end
+			list[#list + 1] = { index = i, name = info.name, active = info.active and true or false, spellID = id,
+				hunter = info.type == "spell" and not IsSecret(info.subType) and info.subType == HUNTER_TRACKING }
+		end
+	end
+	return list
+end
+
+local function Enabled()
+	local db = ns.db and ns.db.tracking
+	return db and db.keep and char and ns.IsHunter()
+end
+
+local function Dead()
+	local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+	return dead and not IsSecret(dead)
+end
+
+local function InPvP()
+	local inside, kind = IsInInstance()
+	if IsSecret(inside) or IsSecret(kind) then return false end
+	return inside and (kind == "pvp" or kind == "arena") or false
+end
+
+-- Out of combat, alive, not flying, not in a battleground
+local function CanAct()
+	if InCombatLockdown() or Dead() or (UnitOnTaxi and UnitOnTaxi("player")) then return false end
+	return not InPvP()
+end
+
+-- The names on now
+local function Active(list)
+	local on = {}
+	for _, e in ipairs(list) do
+		if e.active then on[e.name] = true end
+	end
+	return on
+end
+
+-- What you have on now is what to keep
+local function Keep()
+	local list = Read()
+	if not (list and Enabled()) then return end
+	char.keep = Active(list)
+end
+
+local Step
+local function Finish()
+	pass = nil
+	quietUntil = GetTime() + 0.5 -- the game's last word on what was just turned on
+	local list = Read()
+	if list then seen = Active(list) end
+end
+
+-- Turns on the next one you keep that is off; the next, a global cooldown later
+function Step()
+	if not pass then return end
+	if not (Enabled() and CanAct()) then
+		pending = Enabled() and true or false
+		Finish()
+		return
+	end
+	local list = Read()
+	if not list then return Finish() end
+	for _, e in ipairs(list) do
+		if char.keep[e.name] and not e.active and (pass.tries[e.name] or 0) < TRIES then
+			pass.tries[e.name] = (pass.tries[e.name] or 0) + 1
+			SetTrackingAt(e.index, true)
+			C_Timer.After(STEP, Step)
+			return
+		end
+	end
+	Finish()
+end
+
+-- Back on, after a little while: what you keep that is off
+local function Restore(delay)
+	if not Enabled() then return end
+	pending = false
+	stamp = stamp + 1 -- whatever was waiting to be kept, isn't
+	local fresh = not pass
+	pass = pass or { tries = {} }
+	if fresh then C_Timer.After(delay, Step) end
+end
+
+-- Something the game didn't start from you: what changes around it isn't yours
+local function Quiet(seconds)
+	stamp = stamp + 1
+	quietUntil = max(quietUntil, GetTime() + seconds)
+end
+
+local function Changed()
+	local list = Read()
+	if not list then return end
+	local now, gone = Active(list), 0
+	if seen then
+		for name in pairs(seen) do
+			if not now[name] then gone = gone + 1 end
+		end
+	end
+	seen = now
+	if not Enabled() or pass or GetTime() < quietUntil or Dead() then return end
+	-- Two at once: the game turned them off, not you
+	if gone >= 2 then
+		if CanAct() then Restore(AFTER_LIFE) else pending = true end
+		return
+	end
+	stamp = stamp + 1
+	local mine = stamp
+	C_Timer.After(SETTLE, function()
+		if mine == stamp and not pass and GetTime() >= quietUntil and not Dead() then Keep() end
+	end)
+end
+
+-- The tracking for a creature type, by its name as UnitCreatureType gives it
+local function TrackFor(kind)
+	if not typeTracks then
+		typeTracks = {}
+		for id, spell in pairs(TYPE_TRACK) do
+			for _, name in ipairs(TYPE_NAMES[id]) do typeTracks[name] = spell end
+			if C_CreatureInfo and C_CreatureInfo.GetCreatureTypeInfo then
+				local info = C_CreatureInfo.GetCreatureTypeInfo(id)
+				if type(info) == "table" and type(info.name) == "string" then typeTracks[info.name] = spell end
+			end
+		end
+	end
+	return typeTracks[kind]
+end
+
+local function IsMark(id)
+	if type(id) ~= "number" or IsSecret(id) then return false end
+	if MARK[id] then return true end
+	local name = SpellName(1130)
+	return name ~= nil and SpellName(id) == name
+end
+
+-- Hunter's Mark on your target: its type's tracking on, in place of the hunter track you had
+local function Marked()
+	local db = ns.db and ns.db.tracking
+	if not (db and db.mark and Enabled() and CanAct()) then return end
+	local kind = UnitCreatureType and UnitCreatureType("target")
+	if not kind or IsSecret(kind) then return end
+	local spell = TrackFor(kind)
+	local list = spell and Read()
+	if not list then return end
+	local name = SpellName(spell)
+	local found
+	for _, e in ipairs(list) do
+		if e.hunter and (e.spellID == spell or e.name == name) then found = e end
+	end
+	if not found or found.active then return end -- not learnt yet, or already on: no global cooldown spent
+	for _, e in ipairs(list) do
+		if e.hunter then char.keep[e.name] = nil end
+	end
+	char.keep[found.name] = true
+	Restore(STEP) -- once the Mark's global cooldown is over
+end
+
+-- For the tests
+function ns.TrackingKeepState()
+	return { keep = char and char.keep, pass = pass, pending = pending }
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+events:SetScript("OnEvent", function(self, event, arg1, _, spellID)
+	if event == "ADDON_LOADED" then
+		if arg1 ~= "HunterGod" then return end
+		self:UnregisterEvent("ADDON_LOADED")
+		HunterGodCharDB = HunterGodCharDB or {}
+		HunterGodCharDB.tracking = HunterGodCharDB.tracking or {}
+		char = HunterGodCharDB.tracking
+		char.keep = char.keep or {}
+		-- An event the game doesn't have would stop the rest of the file
+		for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
+			"PLAYER_REGEN_ENABLED", "PLAYER_CONTROL_GAINED", "MINIMAP_UPDATE_TRACKING", "LOADING_SCREEN_ENABLED" }) do
+			pcall(self.RegisterEvent, self, e)
+		end
+		pcall(self.RegisterUnitEvent, self, "UNIT_SPELLCAST_SUCCEEDED", "player")
+	elseif event == "MINIMAP_UPDATE_TRACKING" then
+		Changed()
+	elseif event == "PLAYER_ENTERING_WORLD" or event == "LOADING_SCREEN_ENABLED" then
+		Quiet(AFTER_WORLD + SETTLE)
+		if event == "PLAYER_ENTERING_WORLD" then Restore(AFTER_WORLD) end
+	elseif event == "PLAYER_DEAD" then
+		Quiet(SETTLE)
+	elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+		Quiet(AFTER_LIFE + SETTLE)
+		if not Dead() then Restore(AFTER_LIFE) end -- a release leaves you a ghost: not yet
+	elseif event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_CONTROL_GAINED" then
+		if pending and CanAct() then Restore(0.5) end
+	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+		if arg1 == "player" and IsMark(spellID) then Marked() end
+	end
+end)

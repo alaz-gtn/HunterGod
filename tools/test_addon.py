@@ -2222,6 +2222,182 @@ G.TRACKING, S.instance, db.tracking.anywhere = was
 ns.UpdateTracking()
 ns.UpdateGather()
 
+# ---------------------------------------------------------------- Trackings back on after a death, a zone or a login
+# Forever turns them off, and several can be on at once: herbs, minerals and one hunter track
+was = (G.TRACKING, S.instance)
+lua.execute("""
+SET_CALLS = {}
+C_Minimap.SetTracking = function(i, on)
+  SET_CALLS[#SET_CALLS + 1] = TRACKING[i].name
+  if on and TRACKING[i].subType == 1 then
+    for _, t in ipairs(TRACKING) do if t.subType == 1 then t.active = false end end
+  end
+  TRACKING[i].active = on
+  Fire("MINIMAP_UPDATE_TRACKING")
+end
+UnitIsDeadOrGhost = function() return G.dead or false end
+UnitCreatureType = function() return G.creatureType end
+""")
+G.TRACKING = lua.eval("""{
+  { name = "Find Herbs", texture = 1, active = true, type = "spell", subType = -1, spellID = 2383 },
+  { name = "Find Minerals", texture = 1, active = true, type = "spell", subType = -1, spellID = 2580 },
+  { name = "Track Beasts", texture = 132328, active = true, type = "spell", subType = 1, spellID = 1494 },
+  { name = "Track Humanoids", texture = 135942, active = false, type = "spell", subType = 1, spellID = 19883 },
+  { name = "Flight Master", texture = 1, active = false, type = "other", subType = 2 },
+}""")
+KT = G.TRACKING
+S.instance = None
+
+
+def calls():
+    return list(G.SET_CALLS.values())
+
+
+def settle(seconds=2.5):
+    S.now = S.now + seconds
+    G.RunTimers()
+
+
+def run_pass():
+    for _ in range(6):
+        S.now = S.now + 1.7
+        G.RunTimers()
+
+
+def wipe_tracking():
+    for i in range(1, 6):
+        KT[i].active = False
+
+
+run_pass()  # whatever earlier tests left waiting
+check(not ns.TrackingKeepState()["pass"], "nothing kept yet: nothing to turn on")
+G.Fire("MINIMAP_UPDATE_TRACKING")
+settle()
+keep = ns.TrackingKeepState().keep
+check(keep["Find Herbs"] and keep["Find Minerals"] and keep["Track Beasts"] and not keep["Track Humanoids"],
+      "what you have on is kept: herbs, minerals and Track Beasts")
+# Dying: the game turns them all off
+G.Fire("PLAYER_DEAD")
+S.dead = True
+wipe_tracking()
+G.Fire("MINIMAP_UPDATE_TRACKING")
+settle()
+check(ns.TrackingKeepState().keep["Find Herbs"] and calls() == [], "dead: nothing turned on, and what's kept stays")
+S.dead = False
+G.Fire("PLAYER_UNGHOST")
+run_pass()
+check(calls() == ["Find Herbs", "Find Minerals", "Track Beasts"] and KT[1].active and KT[2].active and KT[3].active,
+      f"alive again: the three back on, one at a time: {calls()}")
+# A loading screen
+G.SET_CALLS = lua.table()
+wipe_tracking()
+G.Fire("LOADING_SCREEN_ENABLED")
+G.Fire("MINIMAP_UPDATE_TRACKING")
+G.Fire("PLAYER_ENTERING_WORLD")
+run_pass()
+check(calls() == ["Find Herbs", "Find Minerals", "Track Beasts"], f"after a loading screen: back on ({calls()})")
+# You turn one off yourself: it stays off
+settle()
+G.SET_CALLS = lua.table()
+KT[2].active = False
+G.Fire("MINIMAP_UPDATE_TRACKING")
+settle()
+check(not ns.TrackingKeepState().keep["Find Minerals"], "minerals turned off by hand: no longer kept")
+G.Fire("PLAYER_DEAD")
+S.dead = True
+wipe_tracking()
+G.Fire("MINIMAP_UPDATE_TRACKING")
+S.dead = False
+G.Fire("PLAYER_ALIVE")
+run_pass()
+check(calls() == ["Find Herbs", "Track Beasts"], f"and after the next death it stays off: {calls()}")
+# Both off at once with no event around it: the game's doing, not yours
+settle()
+G.SET_CALLS = lua.table()
+wipe_tracking()
+G.Fire("MINIMAP_UPDATE_TRACKING")
+run_pass()
+check(calls() == ["Find Herbs", "Track Beasts"] and ns.TrackingKeepState().keep["Find Herbs"],
+      f"two going off at once: put back, not forgotten ({calls()})")
+# Back to life in a fight: after it
+settle()
+G.SET_CALLS = lua.table()
+G.Fire("PLAYER_DEAD")
+S.dead = True
+wipe_tracking()
+G.Fire("MINIMAP_UPDATE_TRACKING")
+S.dead = False
+S.combat = True
+G.Fire("PLAYER_UNGHOST")
+run_pass()
+check(calls() == [] and ns.TrackingKeepState().pending, "in a fight: nothing yet")
+S.combat = False
+G.Fire("PLAYER_REGEN_ENABLED")
+run_pass()
+check(calls() == ["Find Herbs", "Track Beasts"], f"after the fight: back on ({calls()})")
+# Hunter's Mark on a humanoid: Track Humanoids in place of Track Beasts, after its global cooldown
+settle()
+G.SET_CALLS = lua.table()
+S.creatureType = "Humanoid"
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 14325)
+check(calls() == [], "the Mark: nothing in its own global cooldown")
+run_pass()
+keep = ns.TrackingKeepState().keep
+check(calls() == ["Track Humanoids"] and KT[4].active and not KT[3].active and keep["Track Humanoids"] and not keep["Track Beasts"],
+      f"then Track Humanoids, and that's the one kept: {calls()}")
+settle()
+G.SET_CALLS = lua.table()
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1130)
+run_pass()
+check(calls() == [], "a humanoid again, Track Humanoids already on: no global cooldown spent")
+S.creatureType = "Critter"
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1130)
+run_pass()
+check(calls() == [], "a critter: no tracking for it")
+S.creatureType = "Undead"
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1130)
+run_pass()
+check(calls() == [], "Track Undead not learnt: nothing")
+S.creatureType = "Beast"
+S.combat = True
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1130)
+S.combat = False
+run_pass()
+check(calls() == [], "marked in a fight: nothing")
+db.tracking.mark = False
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1130)
+run_pass()
+check(calls() == [], "the Mark's switch can be turned off")
+db.tracking.mark = True
+# In a battleground: nothing
+S.instance = "pvp"
+wipe_tracking()
+G.Fire("PLAYER_ENTERING_WORLD")
+run_pass()
+check(calls() == [], "in a battleground: nothing")
+S.instance = None
+G.Fire("PLAYER_ENTERING_WORLD")
+run_pass()
+check(calls() == ["Find Herbs", "Track Humanoids"], f"out of it: back on ({calls()})")
+db.tracking.keep = False
+G.SET_CALLS = lua.table()
+wipe_tracking()
+G.Fire("PLAYER_ENTERING_WORLD")
+run_pass()
+check(calls() == [], "it can be turned off")
+db.tracking.keep = True
+S["class"] = "MAGE"
+G.Fire("PLAYER_ENTERING_WORLD")
+run_pass()
+check(calls() == [], "only for hunters")
+S["class"] = "HUNTER"
+check(G.HunterGodCharDB.tracking.keep["Find Herbs"], "kept for each character")
+check(L.OPT_TRACKING_KEEP and "%s" in L.OPT_TRACKING_MARK, "its options have their words")
+settle()
+G.TRACKING, S.instance = was
+lua.execute("C_Minimap.SetTracking = nil UnitIsDeadOrGhost = nil UnitCreatureType = nil")
+S.dead, S.creatureType = None, None
+
 # ---------------------------------------------------------------- The row of reminders
 rgroup = G.NAMED["HunterGodReminders"]
 asp, ts, tb = G.NAMED["HunterGodAspect"], G.NAMED["HunterGodTrueshot"], G.NAMED["HunterGodTracking"]

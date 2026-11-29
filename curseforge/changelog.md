@@ -1,3 +1,9 @@
+# 1.9.0
+
+- **Your trackings come back on by themselves**: WoW Forever turns them off when you die, change zone or log in. Now HunterGod turns back on the ones you had (several can be on at once in Forever: herbs, minerals, treasure and one hunter track), one at a time, as each costs a global cooldown. Out of combat, alive, not on a flight and not in a battleground. One you turn off yourself stays off. An option in the Tracking section.
+- **Hunter's Mark picks your track**: marking a beast puts Track Beasts on, a humanoid Track Humanoids, and so on, once the Mark's global cooldown is over. Nothing happens if you already track that type. Out of combat only: in a fight the game hides which spell you cast. An option too.
+- The idea comes from ForeverTrack by druidjaidan (MIT); the code is HunterGod's own.
+
 # 1.8.1
 
 - **No more Lua errors in a group** ("Auras cannot be accessed when secret") from the missing buffs row: now it checks first whether the game hides your buffs.
