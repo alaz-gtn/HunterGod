@@ -2188,7 +2188,10 @@ G.TRACKING = lua.eval("""{
 }""")
 GT = G.TRACKING
 G.Fire("MINIMAP_UPDATE_TRACKING")
-check(gb.shown and gb.icon.tex == 2383, "a herbalist tracking Beasts out in the world: Find Herbs in the row")
+check(not gb.shown, "a herbalist tracking Beasts out in the world: that's your choice, no Find Herbs")
+GT[2].active = False
+G.Fire("MINIMAP_UPDATE_TRACKING")
+check(gb.shown and gb.icon.tex == 2383, "a herbalist tracking nothing out in the world: Find Herbs in the row")
 check(gclick.shown and gclick.attrs.type1 == "spell" and gclick.attrs.spell1 == "Find Herbs", "and a click puts it on")
 GT[1].active, GT[2].active = True, False
 G.Fire("MINIMAP_UPDATE_TRACKING")
@@ -2339,13 +2342,14 @@ check(calls() == ["Find Herbs", "Track Beasts"], f"after the fight: back on ({ca
 settle()
 G.SET_CALLS = lua.table()
 mb = G.NAMED["HunterGodTrackMatch"]
-mclick = G.NAMED["HunterGodReminderClickmatch"]
 S.target = lua.table(hostile=True)
 S.creatureType = "Humanoid"
 G.Fire("PLAYER_TARGET_CHANGED")
 run_pass()
-check(mb.shown and mb.icon.tex == 135942 and mclick.attrs.spell1 == "Track Humanoids",
+check(mb.shown and mb.icon.tex == 135942 and mb.attrs.type1 == "spell" and mb.attrs.spell1 == "Track Humanoids",
       "a humanoid targeted, Track Beasts on: Track Humanoids' button, a click puts it on")
+check(mb.width == 26, f"small: {mb.width}")
+check(not mb.shown or G.NAMED["HunterGodReminders"] is None or mb.parent is not G.NAMED["HunterGodReminders"], "not in the row of reminders")
 check(calls() == [] and KT[3].active and not KT[4].active, "and nothing changes by itself")
 KT[3].active, KT[4].active = False, True
 G.Fire("MINIMAP_UPDATE_TRACKING")

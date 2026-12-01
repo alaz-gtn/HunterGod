@@ -233,26 +233,57 @@ local function Match()
 	end
 end
 
-local match = CreateFrame("Frame", "HunterGodTrackMatch", UIParent)
+-- A small button beside the enemy's portrait; a click puts the tracking on. A secure button, so it
+-- only comes and goes out of combat (it's hidden as a fight starts)
+local MATCH_SIZE = 26
+local match = CreateFrame("Button", "HunterGodTrackMatch", UIParent, "SecureActionButtonTemplate")
+match:SetSize(MATCH_SIZE, MATCH_SIZE)
+match:SetFrameStrata("MEDIUM")
+match:RegisterForClicks("AnyUp", "AnyDown")
+match:SetAttribute("type1", "spell")
 match:Hide()
-ns.StyleReminder(match)
-local matchSpell
+match.edge = match:CreateTexture(nil, "BACKGROUND")
+match.edge:SetAllPoints()
+match.edge:SetColorTexture(0, 0, 0, 1)
+match.icon = match:CreateTexture(nil, "ARTWORK")
+match.icon:SetPoint("TOPLEFT", 1, -1)
+match.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+match.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+match:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+match:SetScript("OnEnter", function(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	GameTooltip:AddLine(format(ns.L.TRACK_MATCH, self.spell or ""))
+	GameTooltip:Show()
+end)
+match:SetScript("OnLeave", GameTooltip_Hide)
 
-function ns.UpdateTrackMatch()
-	local e = Match()
-	matchSpell = e and e.name
-	if e then
-		match.icon:SetTexture(e.texture or (e.spellID and C_Spell.GetSpellTexture(e.spellID)))
-		match:Show()
+-- Beside the target's portrait, on its outer side; where there's no target frame, under the middle
+local function Place()
+	match:ClearAllPoints()
+	local portrait = _G.TargetFramePortrait
+	if portrait and portrait.IsShown and portrait:IsShown() then
+		match:SetPoint("LEFT", portrait, "RIGHT", 4, 0)
+	elseif _G.TargetFrame then
+		match:SetPoint("LEFT", _G.TargetFrame, "RIGHT", 2, 0)
 	else
-		match:Hide()
+		match:SetPoint("CENTER", UIParent, "CENTER", 0, -120)
 	end
-	ns.LayoutReminders()
 end
 
-ns.AddReminder("match", match, function() return matchSpell end, function(tip)
-	tip:AddLine(format(ns.L.TRACK_MATCH, matchSpell or ""))
-end)
+function ns.UpdateTrackMatch()
+	if InCombatLockdown() then return end -- the game won't let it change; it was hidden as the fight began
+	local e = Match()
+	if e then
+		match.spell = e.name
+		match:SetAttribute("spell1", e.name)
+		match.icon:SetTexture(e.texture or (e.spellID and C_Spell.GetSpellTexture(e.spellID)))
+		Place()
+		match:Show()
+	else
+		match.spell = nil
+		match:Hide()
+	end
+end
 
 -- For the tests
 function ns.TrackingKeepState()
@@ -281,7 +312,9 @@ events:SetScript("OnEvent", function(self, event, arg1)
 	elseif event == "MINIMAP_UPDATE_TRACKING" then
 		Changed()
 		ns.UpdateTrackMatch()
-	elseif event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_REGEN_DISABLED" or event == "SPELLS_CHANGED" then
+	elseif event == "PLAYER_REGEN_DISABLED" then
+		match:Hide() -- the last moment the game lets it go
+	elseif event == "PLAYER_TARGET_CHANGED" or event == "SPELLS_CHANGED" then
 		ns.UpdateTrackMatch()
 	elseif event == "UNIT_FLAGS" then
 		if arg1 == "target" then ns.UpdateTrackMatch() end

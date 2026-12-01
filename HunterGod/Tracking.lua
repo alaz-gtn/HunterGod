@@ -346,7 +346,10 @@ end
 function ns.UpdateGather()
 	local g
 	local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
-	if not ns.unlocked and not gatherFighting and ns.IsHunter() and not (dead and not ns.IsSecret(dead)) then
+	-- Tracking a creature type is your choice too: the game may not keep it on with herbs or ore
+	local state = ns.ReadTracking()
+	local creature = state and state.active
+	if not ns.unlocked and not gatherFighting and ns.IsHunter() and not (dead and not ns.IsSecret(dead)) and not creature then
 		g = ns.GatherReminder()
 	end
 	gatherSpell = g and g.spell

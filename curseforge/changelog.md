@@ -1,3 +1,8 @@
+# 1.9.2
+
+- **Your target's tracking button is small and beside the enemy's portrait**, not big in the middle of the screen with the other reminders.
+- **No Find Minerals or Find Herbs reminder while you track a creature type**: the game may not keep it on together with herbs or ore, and tracking Undead is your choice.
+
 # 1.9.1
 
 - **Your target's tracking is now a button, not a switch**: with an enemy targeted whose tracking you have but isn't on (an undead and Track Undead, a beast and Track Beasts...), its button shows in the row of reminders, and a click puts it on. Nothing changes by itself any more: Hunter's Mark no longer switches your tracking. Out of combat. An option in the Tracking section.
