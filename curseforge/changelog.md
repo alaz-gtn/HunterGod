@@ -1,3 +1,8 @@
+# 1.9.1
+
+- **Your target's tracking is now a button, not a switch**: with an enemy targeted whose tracking you have but isn't on (an undead and Track Undead, a beast and Track Beasts...), its button shows in the row of reminders, and a click puts it on. Nothing changes by itself any more: Hunter's Mark no longer switches your tracking. Out of combat. An option in the Tracking section.
+- **No more flipping between two trackings**: where the game won't keep two on together (Track Undead and Find Minerals, say), turning both back on put one off and then the other, over and over. Now each is tried once, the last one stays and becomes the one kept.
+
 # 1.9.0
 
 - **Your trackings come back on by themselves**: WoW Forever turns them off when you die, change zone or log in. Now HunterGod turns back on the ones you had (several can be on at once in Forever: herbs, minerals, treasure and one hunter track), one at a time, as each costs a global cooldown. Out of combat, alive, not on a flight and not in a battleground. One you turn off yourself stays off. An option in the Tracking section.

@@ -658,8 +658,8 @@ local function Build()
 	y = Check(page, y, L.OPT_TRACKING_WORLD, function() return db.tracking.anywhere end,
 		function(v) db.tracking.anywhere = v ns.UpdateTracking() ns.UpdateGather() end)
 	y = Check(page, y, L.OPT_TRACKING_KEEP, function() return db.tracking.keep end, function(v) db.tracking.keep = v end)
-	y = Check(page, y, format(L.OPT_TRACKING_MARK, SpellName(1130) or "Hunter's Mark"), function() return db.tracking.mark end,
-		function(v) db.tracking.mark = v end, SpellIcon(1130))
+	y = Check(page, y, L.OPT_TRACKING_MATCH, function() return db.tracking.match end,
+		function(v) db.tracking.match = v ns.UpdateTrackMatch() end, SpellIcon(1494))
 	y = Check(page, y, format(L.OPT_GATHER, SpellName(2383) or "Find Herbs", SpellName(2580) or "Find Minerals"),
 		function() return db.gather.enabled end, function(v) db.gather.enabled = v ns.UpdateGather() end,
 		SpellIcon(2580, "Interface\\Icons\\Spell_Nature_Earthquake"))

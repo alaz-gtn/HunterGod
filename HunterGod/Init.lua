@@ -52,9 +52,9 @@ local defaults = {
 	traps = { enabled = true, freeze = true },
 	-- In dungeons and raids, a reminder when you aren't tracking creatures. last: the one you had on last
 	-- onlyTalent: only with points in Improved Tracking. anywhere: out in the world too, not only in dungeons
-	-- keep: your trackings back on after a death, a loading screen or a login. mark: Hunter's Mark puts
-	-- on the tracking of its target's type
-	tracking = { enabled = true, onlyTalent = true, anywhere = false, keep = true, mark = true },
+	-- keep: your trackings back on after a death, a loading screen or a login. match: your target's
+	-- tracking in the row of reminders when it's off
+	tracking = { enabled = true, onlyTalent = true, anywhere = false, keep = true, match = true },
 	-- Herbalism or Mining: Find Herbs or Find Minerals on, out in the world (last: the one you had on)
 	gather = { enabled = true },
 	-- Repair.lua: only the repair at a merchant (the reminders are for the other classes' rows)
