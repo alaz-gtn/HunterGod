@@ -1,3 +1,7 @@
+# 1.9.3
+
+- **One gathering reminder, not two**: with FarmGod installed and its tracking reminder on, this addon leaves that reminder to FarmGod, so Find Herbs or Find Minerals is never asked for twice. Without FarmGod, or with its reminder off, it shows here as before.
+
 # 1.9.2
 
 - **Your target's tracking button is small and beside the enemy's portrait**, not big in the middle of the screen with the other reminders.
