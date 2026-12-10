@@ -99,6 +99,7 @@ local defaults = {
 		enabled = false, -- off until you turn it on (Combat tab)
 		size = 52,
 		next = true, -- the next one, half its size, to its right
+		track = true, -- your target's tracking, to its left
 		steps = {}, -- a step set to false is left out
 		cd = {}, -- each shot's own cooldown, as the game last said it
 		immune = {}, -- kinds of creature immune to your Serpent Sting

@@ -1,3 +1,7 @@
+# 1.10.3
+
+- **Your target's tracking beside the rotation**: to the left of the rotation icon, the same size as the next one, the tracking your target asks for (Track Beasts on a beast, Track Undead on an undead...). Bright with a red edge while it's off, faint once it's on. It's only an icon: the click that puts it on is the button by the target's portrait, out of combat. It can be turned off in the Combat tab.
+
 # 1.10.2
 
 - **A clearer wait on the rotation**: the cooldown sweep is darker, and the icons turn grey while they wait (the global cooldown, or a cooldown of their own), back in colour when they're ready.

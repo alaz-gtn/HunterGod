@@ -35,7 +35,7 @@ for i, s in ipairs(STEPS) do
 end
 
 local db
-local place, spot, after, main
+local place, spot, after, main, track
 local serial = 0 -- the target, when the game won't give its GUID
 local stingEnds = {} -- by target: when your sting runs out
 local pendingSting -- your last sting: on which target and when, until it's seen on it
@@ -278,12 +278,33 @@ local function Pick(waits, t)
 	return soonest
 end
 
+-- To its left: the tracking your target asks for. Bright with a red edge while it's off, faint once
+-- it's on. Only an icon (a button couldn't change in a fight): the click is the one by the portrait
+local function UpdateTrack()
+	local e = db.track and ns.TargetTrack and ns.TargetTrack()
+	ns.rotationTrack = e and e.name or nil
+	if not e then
+		track:Hide()
+		return
+	end
+	track.square.icon:SetTexture(e.texture or (e.spellID and SpellIcon(e.spellID)))
+	if e.active then
+		track.square.edge:SetColorTexture(0, 0, 0, 0.9)
+		track:SetAlpha(0.45)
+	else
+		track.square.edge:SetColorTexture(0.9, 0.15, 0.1, 1)
+		track:SetAlpha(1)
+	end
+	track:Show()
+end
+
 function ns.UpdateRotation()
 	if not place then return end
 	if ns.unlocked then
 		spot:Show()
 		place:Show()
 		after:SetShown(db.next and true or false)
+		track:SetShown(db.track and true or false)
 		return
 	end
 	spot:Hide()
@@ -313,6 +334,7 @@ function ns.UpdateRotation()
 		return
 	end
 	place:Show()
+	UpdateTrack()
 	local function Total(s)
 		if s.key == "sting" then return db.stingSeconds or STING_SECONDS end
 		return db.cd[s.key] or s.cd
@@ -347,6 +369,7 @@ function ns.StyleRotation()
 	place:SetSize(db.size, db.size)
 	local half = floor(db.size / 2 + 0.5)
 	after:SetSize(half, half)
+	track:SetSize(half, half)
 	ns.PlaceFrame(place)
 	for _, s in ipairs(STEPS) do s.spell = Resolve(s.ids) end
 	ns.UpdateRotation()
@@ -412,7 +435,7 @@ ns.commands.olvidarinmunes = Report
 
 -- For the tests
 function ns.RotationState()
-	return { place = place, after = after, main = main, steps = STEPS, stingEnds = stingEnds }
+	return { place = place, after = after, main = main, track = track, steps = STEPS, stingEnds = stingEnds }
 end
 
 local events = CreateFrame("Frame")
@@ -438,6 +461,15 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		after.square = Square(after, true)
 		after.square.icon:SetTexture(SpellIcon(STEPS[2].ids[1]))
 		after:Hide()
+		-- The tracking for your target: the same size, to its left
+		track = CreateFrame("Frame", "HunterGodRotationTrack", place)
+		track:SetPoint("RIGHT", place, "LEFT", -NEXT_GAP, 0)
+		track:SetSize(floor(db.size / 2 + 0.5), floor(db.size / 2 + 0.5))
+		track.square = Square(track, false)
+		track.square.edge:SetPoint("TOPLEFT", -2, 2)
+		track.square.edge:SetPoint("BOTTOMRIGHT", 2, -2)
+		track.square.icon:SetTexture(SpellIcon(1494))
+		track:Hide()
 		ns.Movable(place, "rotation", DEFAULT_POINT, L.ROTATION_NAME)
 		table.insert(ns.refreshers, ns.StyleRotation)
 		self:RegisterEvent("PLAYER_REGEN_ENABLED")

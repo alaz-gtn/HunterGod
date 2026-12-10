@@ -212,6 +212,21 @@ local function TrackFor(kind)
 	return typeTracks[kind]
 end
 
+-- Your target's tracking, on or off: its entry in the list ({ name, active, texture, spellID }).
+-- Nil when it has none you know, or the game won't say. In a fight too (the rotation shows it)
+function ns.TargetTrack()
+	if not (UnitExists("target") and ns.IsHunter()) then return end
+	local kind = UnitCreatureType and UnitCreatureType("target")
+	if not kind or IsSecret(kind) then return end
+	local spell = TrackFor(kind)
+	local list = spell and Read()
+	if not list then return end
+	local name = SpellName(spell)
+	for _, e in ipairs(list) do
+		if e.hunter and (e.spellID == spell or e.name == name) then return e end
+	end
+end
+
 -- Your target's tracking, when it's off: its entry in the list. Nil when there's none to show
 local function Match()
 	local db = ns.db and ns.db.tracking

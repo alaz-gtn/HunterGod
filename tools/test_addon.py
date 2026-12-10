@@ -2710,6 +2710,33 @@ after = rot.after
 check(now_next() == ("sting", "aimed") and rot.place.shown and after.shown, "no sting on the target: Serpent Sting, then Aimed Shot")
 check(G.rawequal(after.parent, rot.place) and after.point[1] == "LEFT" and after.point[3] == "RIGHT"
       and after.width == db.rotation.size // 2, "the next one: to its right, half its size")
+# Your target's tracking, to its left
+track = rot.track
+G.SPELLS[19884] = "Track Undead"
+lua.execute("UnitCreatureType = function() return G.creatureType end")
+S.creatureType = "Undead"
+G.TRACKING = lua.eval('{ { name = "Track Undead", texture = 77, active = false, type = "spell", subType = 1, spellID = 19884 } }')
+now_next()
+check(track.shown and track.square.icon.tex == 77 and G.rawequal(track.parent, rot.place) and track.point[1] == "RIGHT"
+      and track.point[3] == "LEFT" and track.width == db.rotation.size // 2, "an undead targeted: Track Undead to its left")
+check(track.square.edge.color[1] > 0.5 and track.alpha == 1, "not on: bright, with a red edge")
+G.TRACKING[1].active = True
+now_next()
+check(track.shown and track.alpha < 1 and track.square.edge.color[1] == 0, "on: faint")
+S.combat = True
+S.secret = True
+now_next()
+check(track.shown, "in a fight too")
+S.combat = False
+S.secret = False
+S.creatureType = "Mechanical"
+now_next()
+check(not track.shown, "a creature with no tracking: none")
+S.creatureType = "Undead"
+db.rotation.track = False
+now_next()
+check(not track.shown, "it can be turned off")
+db.rotation.track = True
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 G.TARGET_AURAS = lua.table(lua.table(name="Serpent Sting", expirationTime=S.now + 15, duration=15))
 check(now_next() == ("aimed", "arcane"), "the sting on: Aimed Shot, then Arcane Shot")
@@ -2765,6 +2792,9 @@ S.npcName = None
 S.known[1978] = None
 S.known[19434] = None
 S.known[3044] = None
+G.TRACKING = lua.table()
+S.creatureType = None
+lua.execute("UnitCreatureType = nil")
 lua.execute("C_UnitAuras.GetAuraDataByIndex = ROT_SAVED.aura UnitIsDeadOrGhost = ROT_SAVED.dead C_Spell.IsSpellUsable = nil C_Spell.GetSpellCooldownDuration = nil")
 G.Fire("SPELLS_CHANGED")
 

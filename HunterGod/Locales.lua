@@ -187,6 +187,7 @@ local L = {
 	OPT_ROTATION = "The rotation: one icon with the shot to fire now",
 	OPT_ROTATION_SIZE = "Icon size",
 	OPT_ROTATION_NEXT = "The next one beside it, half its size",
+	OPT_ROTATION_TRACK = "Your target's tracking to its left (red edge while it's off)",
 	OPT_ROTATION_STEP = "%d. %s",
 	ROTATION_STEP_STING = "%s when your target hasn't got it (not on the immune)",
 	ROTATION_STEP_CD = "%s whenever it's ready",
@@ -513,6 +514,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_ROTATION = "La rotación: un icono con el disparo que toca"
 	L.OPT_ROTATION_SIZE = "Tamaño del icono"
 	L.OPT_ROTATION_NEXT = "El siguiente a su lado, a la mitad de tamaño"
+	L.OPT_ROTATION_TRACK = "El rastreo de tu objetivo a su izquierda (borde rojo si no lo llevas)"
 	L.ROTATION_STEP_STING = "%s si tu objetivo no la tiene (no en los inmunes)"
 	L.ROTATION_STEP_CD = "%s cuando esté listo"
 	L.ROTATION_HINT = "Sale con un enemigo seleccionado: el primer disparo que toca, en este orden, y a su lado el siguiente. Si ninguno está listo, muestra el que vuelve antes. El icono grande barre el GCD y el pequeño lo que le falta. /huntergod rotacion dice cómo está cada paso."
