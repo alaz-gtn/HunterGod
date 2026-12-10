@@ -183,6 +183,23 @@ local L = {
 	THREAT = "AGGRO %d%%",
 	THREAT_PULLED = "YOU HAVE AGGRO!",
 	THREAT_NAME = "Threat",
+	ROTATION_NAME = "Rotation",
+	OPT_ROTATION = "The rotation: one icon with the shot to fire now",
+	OPT_ROTATION_SIZE = "Icon size",
+	OPT_ROTATION_NEXT = "The next one beside it, half its size",
+	OPT_ROTATION_STEP = "%d. %s",
+	ROTATION_STEP_STING = "%s when your target hasn't got it (not on the immune)",
+	ROTATION_STEP_CD = "%s whenever it's ready",
+	ROTATION_HINT = "It shows with an enemy targeted: the first shot that's on, in this order, and beside it the one after. When none is ready it shows the one back first. The big icon sweeps the global cooldown, the small one its wait. /huntergod rotation says how each step stands.",
+	ROTATION_OFF = "turned off",
+	ROTATION_UNKNOWN = "you don't know it",
+	ROTATION_NOW = "now",
+	ROTATION_NEXT = "next",
+	ROTATION_WAITING = "not now",
+	ROTATION_IMMUNE = "Your target is immune to %s: the rotation leaves it out on that kind of creature. /huntergod forgetimmune forgets them all.",
+	ROTATION_IMMUNES = "Kinds of creature immune to your sting: %d. %s",
+	ROTATION_TARGET_IMMUNE = "Your target is one of them.",
+	ROTATION_FORGOT = "Immunities forgotten: Serpent Sting is back on every target.",
 	OPT_THREAT = "Warn under the target's nameplate before you pull aggro off your pet",
 	OPT_THREAT_PCT = "Warn from (% of aggro)",
 	TAB_AMMO = "Ammo",
@@ -316,6 +333,8 @@ local L = {
 		"  /huntergod tracking  - try the tracking reminder",
 		"  /huntergod trackinglist  - the tracking the game lists, and which count as creatures",
 		"  /huntergod procs  - try the proc animations, and what each watches",
+		"  /huntergod rotation  - how each step of the rotation stands",
+		"  /huntergod forgetimmune  - forget the targets immune to your Serpent Sting",
 		"  /ammo arrows | bullets | both | weapon  - which ammo the map shows",
 		"  /ammo nearest  - waypoint to the nearest useful vendor",
 		"  /ammo trainers | stables | food | faction | minimap | continent | class | button  - toggle each option",
@@ -490,6 +509,22 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.THREAT = "AGRO %d%%"
 	L.THREAT_PULLED = "¡TIENES EL AGRO!"
 	L.THREAT_NAME = "Amenaza"
+	L.ROTATION_NAME = "Rotación"
+	L.OPT_ROTATION = "La rotación: un icono con el disparo que toca"
+	L.OPT_ROTATION_SIZE = "Tamaño del icono"
+	L.OPT_ROTATION_NEXT = "El siguiente a su lado, a la mitad de tamaño"
+	L.ROTATION_STEP_STING = "%s si tu objetivo no la tiene (no en los inmunes)"
+	L.ROTATION_STEP_CD = "%s cuando esté listo"
+	L.ROTATION_HINT = "Sale con un enemigo seleccionado: el primer disparo que toca, en este orden, y a su lado el siguiente. Si ninguno está listo, muestra el que vuelve antes. El icono grande barre el GCD y el pequeño lo que le falta. /huntergod rotacion dice cómo está cada paso."
+	L.ROTATION_OFF = "apagado"
+	L.ROTATION_UNKNOWN = "no lo conoces"
+	L.ROTATION_NOW = "toca ahora"
+	L.ROTATION_NEXT = "el siguiente"
+	L.ROTATION_WAITING = "ahora no"
+	L.ROTATION_IMMUNE = "Tu objetivo es inmune a %s: la rotación la quita con ese tipo de criatura. /huntergod olvidarinmunes los olvida todos."
+	L.ROTATION_IMMUNES = "Tipos de criatura inmunes a tu picadura: %d. %s"
+	L.ROTATION_TARGET_IMMUNE = "Tu objetivo es uno de ellos."
+	L.ROTATION_FORGOT = "Inmunidades olvidadas: la Picadura de serpiente vuelve con todos los objetivos."
 	L.OPT_THREAT = "Avisar bajo la placa del objetivo antes de quitarle el agro a tu mascota"
 	L.OPT_THREAT_PCT = "Avisar desde (% del agro)"
 	L.TAB_AMMO = "Munición"
@@ -622,6 +657,8 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /huntergod rastreo  - probar el aviso de rastreo",
 		"  /huntergod rastreos  - los rastreos que da el juego y cuáles cuentan como criaturas",
 		"  /huntergod procs  - probar las animaciones de los procs y ver qué vigila cada una",
+		"  /huntergod rotacion  - cómo está cada paso de la rotación",
+		"  /huntergod olvidarinmunes  - olvidar los objetivos inmunes a tu Picadura de serpiente",
 		"  /municion flechas | balas | ambas | arma  - qué munición marca el mapa",
 		"  /municion cerca  - ruta al vendedor útil más cercano",
 		"  /municion instructores | establos | comida | faccion | minimapa | continente | clase | boton  - activar o quitar cada opción",

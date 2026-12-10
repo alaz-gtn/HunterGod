@@ -1,0 +1,474 @@
+local _, ns = ...
+local L = ns.L
+
+-- The rotation, as the mage's (asked for on 10 Dec 2026): one icon with the shot to fire now, and
+-- beside it, half its size, the one after. By priority:
+-- 1. Serpent Sting, when your target hasn't got yours and isn't immune to it
+-- 2. Aimed Shot, whenever it's ready
+-- 3. Arcane Shot, whenever it's ready
+-- Auto Shot fills the rest on its own. When none of them is ready the icon shows the one back first.
+-- The icon sweeps the global cooldown, the next one its own wait (its cooldown, or the global one).
+-- In a fight Forever hides your target's debuffs from addons: the sting is followed from your casts
+-- (out of combat it's read from the debuff). An immune target is learned when the game says so
+-- (the miss in the combat log, the "Immune" on the target), or when out of combat your sting
+-- doesn't stay on it; that kind of creature is then left without it
+local DEFAULT_POINT = { "CENTER", "CENTER", 0, -270 }
+local TICK = 0.1
+local NEXT_GAP = 4
+local GCD = 1.5
+local GCD_SPELL = 61304 -- the global cooldown, as a spell
+local STING_SECONDS = 15
+local IMMUNE_WINDOW = 1.5 -- an "immune" this soon after your sting is its
+
+local STEPS = {
+	{ key = "sting", ids = { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 } }, -- Serpent Sting
+	{ key = "aimed", ids = { 19434, 20900, 20901, 20902, 20903, 20904 }, cd = 6 }, -- Aimed Shot
+	{ key = "arcane", ids = { 3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287 }, cd = 6 }, -- Arcane Shot
+}
+ns.ROTATION_STEPS = STEPS
+local byKey = {}
+for i, s in ipairs(STEPS) do
+	s.order = i
+	byKey[s.key] = s
+end
+
+local db
+local place, spot, after, main
+local serial = 0 -- the target, when the game won't give its GUID
+local stingEnds = {} -- by target: when your sting runs out
+local pendingSting -- your last sting: on which target and when, until it's seen on it
+
+local function SpellName(id)
+	return C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id) or GetSpellInfo and GetSpellInfo(id)
+end
+
+local function SpellIcon(id)
+	return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(id) or GetSpellTexture and GetSpellTexture(id)
+end
+
+local function Plain(value)
+	if ns.IsSecret(value) then return nil end
+	return value
+end
+
+-- The rank you know, by number, or by its name in your spellbook if Forever gave it another
+local function Resolve(ids)
+	for _, id in ipairs(ids) do
+		local known = IsPlayerSpell and IsPlayerSpell(id)
+		if known and not ns.IsSecret(known) then return id end
+	end
+	local name = SpellName(ids[1])
+	local info = name and C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(name)
+	if type(info) == "table" and not ns.IsSecret(info) then return Plain(info.spellID) end
+end
+
+-- Cooling down? nil when the game won't say
+local function Cooling(spell)
+	local info = C_Spell.GetSpellCooldown(spell)
+	if info == nil then return false end
+	if type(info) ~= "table" or ns.IsSecret(info) then return nil end
+	local active = Plain(info.isActive)
+	if active == nil then
+		local duration = Plain(info.duration)
+		if duration == nil then return nil end
+		active = duration > 0
+	end
+	return active and true or false, info
+end
+
+-- The global cooldown running? nil when the game won't say
+local function GlobalRunning()
+	local cooling = Cooling(GCD_SPELL)
+	if cooling ~= nil then return cooling end
+	local s = byKey.sting -- no cooldown of its own
+	if s.spell then return (Cooling(s.spell)) end
+end
+
+-- Enough mana? Only a clear no leaves it out
+local function Usable(spell)
+	if not (C_Spell and C_Spell.IsSpellUsable) then return true end
+	return Plain(C_Spell.IsSpellUsable(spell)) ~= false
+end
+
+-- How long a shot takes, for what's back by then: the global cooldown at least
+local function CastTime(spell)
+	local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spell)
+	local ms = type(info) == "table" and not ns.IsSecret(info) and Plain(info.castTime) or nil
+	return max((ms or 0) / 1000, GCD)
+end
+
+-- A shot with a cooldown: seconds until it's back (0: ready). The game's timer without the global
+-- cooldown first; then what it says of the cooldown; then your cast. While the global cooldown runs
+-- every spell looks cooling down: then it's ready unless you just fired it
+local function Wait(s, now)
+	local cd = db.cd[s.key] or s.cd
+	local fromCast = s.castAt and cd - (now - s.castAt) or nil
+	if C_Spell.GetSpellCooldownDuration then
+		local ok, timer = pcall(C_Spell.GetSpellCooldownDuration, s.spell, true)
+		if ok and timer then
+			local zero = timer.IsZero and Plain(timer:IsZero())
+			if zero == true then return 0 end
+			if zero == false then
+				local left = timer.GetRemainingDuration and Plain(timer:GetRemainingDuration())
+				if left then return max(left, 0) end
+				return fromCast and max(fromCast, 0.1) or cd
+			end
+		end
+	end
+	local cooling, info = Cooling(s.spell)
+	if info then
+		local duration, start = Plain(info.duration), Plain(info.startTime)
+		if duration and duration > GCD + 0.1 then
+			db.cd[s.key] = duration -- its own, as the game says it (talents shorten it)
+			if start then return max(start + duration - now, 0) end
+		end
+	end
+	if cooling == false then return 0 end
+	if fromCast and fromCast > 0 then return fromCast end
+	if cooling == true and GlobalRunning() == false then return cd end -- its own, of unknown length
+	return 0
+end
+
+-- Your target: its GUID, or the one picked since the last change when the game won't say it
+local function TargetKey()
+	return Plain(UnitGUID("target")) or ("target" .. serial)
+end
+
+-- The kind of creature, for immunity: its number in the GUID, else its name
+local function KindKey()
+	local guid = Plain(UnitGUID("target"))
+	local id = guid and guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+	id = id or guid and guid:match("^Vehicle%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+	if id then return "npc" .. id end
+	local name = Plain(UnitName("target"))
+	return name and ("name:" .. name) or nil
+end
+
+local function Immune()
+	local kind = KindKey()
+	return kind ~= nil and db.immune[kind] == true
+end
+
+local function MarkImmune(kind)
+	if not kind or db.immune[kind] then return end
+	db.immune[kind] = true
+	ns.Print(format(L.ROTATION_IMMUNE, SpellName(byKey.sting.spell or STEPS[1].ids[1]) or "Serpent Sting"))
+end
+
+-- Your sting on the target, read from its debuffs: seconds left, 0 if it hasn't got it, nil in a fight
+local function StingRead(now)
+	if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then return end
+	if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return end
+	local name = SpellName(byKey.sting.spell)
+	if not name then return end
+	for i = 1, 40 do
+		local aura = C_UnitAuras.GetAuraDataByIndex("target", i, "HARMFUL|PLAYER")
+		if not aura then break end
+		if ns.IsSecret(aura) then return end
+		if Plain(aura.name) == name then
+			local ends, duration = Plain(aura.expirationTime), Plain(aura.duration)
+			if duration and duration > 0 then db.stingSeconds = duration end
+			if ends and ends > 0 then return max(ends - now, 0) end
+			return db.stingSeconds or STING_SECONDS
+		end
+	end
+	return 0
+end
+
+-- Seconds until the sting is wanted again (0: now)
+local function StingWait(now)
+	local key = TargetKey()
+	local read = StingRead(now)
+	if pendingSting and pendingSting.target == key then
+		local since = now - pendingSting.at
+		if read and read > 0 then
+			-- It took: whatever was learned of this kind was wrong
+			if pendingSting.kind then db.immune[pendingSting.kind] = nil end
+			pendingSting = nil
+		elseif read == 0 and since > 0.4 and since < IMMUNE_WINDOW then
+			MarkImmune(pendingSting.kind)
+			pendingSting = nil
+		elseif since >= IMMUNE_WINDOW then
+			pendingSting = nil
+		end
+	end
+	if read then
+		stingEnds[key] = read > 0 and now + read or nil
+		return read
+	end
+	local ends = stingEnds[key]
+	return ends and max(ends - now, 0) or 0
+end
+
+-- The icon of a step: a square with a thin dark edge and a cooldown sweep
+local function Square(parent, numbers)
+	local frame = CreateFrame("Frame", nil, parent)
+	frame:SetAllPoints(parent)
+	frame.edge = frame:CreateTexture(nil, "BACKGROUND")
+	frame.edge:SetPoint("TOPLEFT", -1, 1)
+	frame.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+	frame.edge:SetColorTexture(0, 0, 0, 0.9)
+	frame.icon = frame:CreateTexture(nil, "ARTWORK")
+	frame.icon:SetAllPoints()
+	frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	local ok, cooldown = pcall(CreateFrame, "Cooldown", nil, frame, "CooldownFrameTemplate")
+	if ok and cooldown then
+		cooldown:SetAllPoints(frame)
+		if cooldown.SetDrawEdge then cooldown:SetDrawEdge(false) end
+		if cooldown.SetDrawBling then cooldown:SetDrawBling(false) end
+		if cooldown.SetHideCountdownNumbers then cooldown:SetHideCountdownNumbers(not numbers) end
+		frame.cooldown = cooldown
+	end
+	return frame
+end
+
+-- The sweep: the game's timer for the spell (it counts the global cooldown too, and the game can
+-- read it in a fight), else the wait the addon worked out
+local function Sweep(frame, s, wait, total, now)
+	local cooldown = frame.cooldown
+	if not cooldown then return end
+	if s.key ~= "sting" and cooldown.SetCooldownFromDurationObject and C_Spell.GetSpellCooldownDuration then
+		local ok = pcall(function()
+			cooldown:SetCooldownFromDurationObject(C_Spell.GetSpellCooldownDuration(s.spell, false), true)
+		end)
+		if ok then return end
+	end
+	if wait and wait > 0 and total and total > 0 then
+		cooldown:SetCooldown(now + wait - total, total)
+		return
+	end
+	-- Ready: the global cooldown, if any
+	if cooldown.SetCooldownFromDurationObject and C_Spell.GetSpellCooldownDuration then
+		if pcall(function()
+			cooldown:SetCooldownFromDurationObject(C_Spell.GetSpellCooldownDuration(GCD_SPELL, false), true)
+		end) then return end
+	end
+	local info = C_Spell.GetSpellCooldown(GCD_SPELL)
+	local start, duration = type(info) == "table" and Plain(info.startTime), type(info) == "table" and Plain(info.duration)
+	if start and duration and duration > 0 then
+		cooldown:SetCooldown(start, duration)
+	elseif cooldown.Clear then
+		cooldown:Clear()
+	end
+end
+
+-- Shown: with an enemy you can attack targeted, alive
+local function Wanted()
+	if not (db.enabled and ns.IsHunter()) then return false end
+	if not UnitExists("target") then return false end
+	local enemy = Plain(UnitCanAttack("player", "target"))
+	local dead = Plain(UnitIsDeadOrGhost("target"))
+	return enemy == true and not dead
+end
+
+-- The first step wanted by time t (seconds from now), by priority; none by then: the one back first
+local function Pick(waits, t)
+	local soonest
+	for _, s in ipairs(STEPS) do
+		local wait = waits[s.key]
+		if wait then
+			if wait <= t + 0.05 then return s end
+			if not soonest or wait < waits[soonest.key] then soonest = s end
+		end
+	end
+	return soonest
+end
+
+function ns.UpdateRotation()
+	if not place then return end
+	if ns.unlocked then
+		spot:Show()
+		place:Show()
+		after:SetShown(db.next and true or false)
+		return
+	end
+	spot:Hide()
+	local show = Wanted()
+	if not show then
+		place:Hide()
+		ns.rotationNow, ns.rotationNext = nil, nil
+		return
+	end
+	local now = GetTime()
+	local waits = {}
+	for _, s in ipairs(STEPS) do
+		if s.spell and db.steps[s.key] ~= false and Usable(s.spell) then
+			if s.key == "sting" then
+				local wait = StingWait(now)
+				if not Immune() then waits.sting = wait end
+			else
+				waits[s.key] = Wait(s, now)
+			end
+		end
+	end
+	local first = Pick(waits, 0)
+	ns.rotationNow = first and first.key or nil
+	if not first then
+		place:Hide()
+		ns.rotationNext = nil
+		return
+	end
+	place:Show()
+	local function Total(s)
+		if s.key == "sting" then return db.stingSeconds or STING_SECONDS end
+		return db.cd[s.key] or s.cd
+	end
+	main.icon:SetTexture(SpellIcon(first.spell))
+	Sweep(main, first, waits[first.key], Total(first), now)
+	-- Once it's fired: its cooldown starts, or the sting is on
+	local later = {}
+	for k, v in pairs(waits) do later[k] = v end
+	local soon = max(waits[first.key], 0) + CastTime(first.spell)
+	later[first.key] = soon + Total(first)
+	local nextStep = Pick(later, soon)
+	ns.rotationNext = nextStep and nextStep.key or nil
+	if not (db.next and nextStep) then
+		after:Hide()
+		return
+	end
+	after.square.icon:SetTexture(SpellIcon(nextStep.spell))
+	-- Its wait from now: its own, or the shot before it plus the global cooldown
+	local wait = later[nextStep.key]
+	Sweep(after.square, nextStep, wait, nextStep == first and Total(first) or Total(nextStep), now)
+	after:Show()
+end
+
+function ns.StyleRotation()
+	if not place then return end
+	if InCombatLockdown() then return end -- the addon's own frames: sized again after the fight
+	place:SetSize(db.size, db.size)
+	local half = floor(db.size / 2 + 0.5)
+	after:SetSize(half, half)
+	ns.PlaceFrame(place)
+	for _, s in ipairs(STEPS) do s.spell = Resolve(s.ids) end
+	ns.UpdateRotation()
+end
+
+-- Your shots: the cooldowns start, the sting goes on your target
+local function Cast(spellID)
+	local name = Plain(SpellName(spellID))
+	local now = GetTime()
+	for _, s in ipairs(STEPS) do
+		if s.spell and (spellID == s.spell or name and name == SpellName(s.spell)) then
+			s.castAt = now
+			if s.key == "sting" then
+				local key = TargetKey()
+				stingEnds[key] = now + (db.stingSeconds or STING_SECONDS)
+				pendingSting = { target = key, kind = KindKey(), at = now }
+			end
+		end
+	end
+end
+
+-- What the game says of a miss: immune to your sting
+local function CombatLog()
+	if not (CombatLogGetCurrentEventInfo and pendingSting) then return end
+	local _, sub, _, source, _, _, _, dest, _, _, _, _, spellName, _, missType = CombatLogGetCurrentEventInfo()
+	sub, source, dest, spellName, missType = Plain(sub), Plain(source), Plain(dest), Plain(spellName), Plain(missType)
+	if sub ~= "SPELL_MISSED" or missType ~= "IMMUNE" then return end
+	if source ~= Plain(UnitGUID("player")) or spellName ~= SpellName(byKey.sting.spell) then return end
+	if dest == pendingSting.target then
+		MarkImmune(pendingSting.kind)
+		stingEnds[dest] = nil
+		pendingSting = nil
+	end
+end
+
+-- "Immune" over your target, right after your sting
+local function UnitCombat(unit, action)
+	if unit ~= "target" or Plain(action) ~= "IMMUNE" or not pendingSting then return end
+	if pendingSting.target ~= TargetKey() or GetTime() - pendingSting.at > IMMUNE_WINDOW then return end
+	MarkImmune(pendingSting.kind)
+	stingEnds[pendingSting.target] = nil
+	pendingSting = nil
+end
+
+-- /huntergod rotation: what each step is, and the immunities learned
+local function Report(word)
+	if not ns.IsHunter() then return end
+	if word == "forgetimmune" or word == "olvidarinmunes" then
+		wipe(db.immune)
+		ns.Print(L.ROTATION_FORGOT)
+		return
+	end
+	for _, s in ipairs(STEPS) do
+		local name = s.spell and SpellName(s.spell) or SpellName(s.ids[1]) or s.key
+		local state
+		if db.steps[s.key] == false then
+			state = L.ROTATION_OFF
+		elseif not s.spell then
+			state = L.ROTATION_UNKNOWN
+		elseif s.key == ns.rotationNow then
+			state = L.ROTATION_NOW
+		elseif s.key == ns.rotationNext then
+			state = L.ROTATION_NEXT
+		else
+			state = L.ROTATION_WAITING
+		end
+		ns.Print(format("%d. %s: %s", s.order, name, state))
+	end
+	local count = 0
+	for _ in pairs(db.immune) do count = count + 1 end
+	ns.Print(format(L.ROTATION_IMMUNES, count, Immune() and L.ROTATION_TARGET_IMMUNE or ""))
+end
+ns.commands.rotation = Report
+ns.commands.rotacion = Report
+ns.commands.forgetimmune = Report
+ns.commands.olvidarinmunes = Report
+
+-- For the tests
+function ns.RotationState()
+	return { place = place, after = after, main = main, steps = STEPS, stingEnds = stingEnds }
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_LOGIN")
+events:SetScript("OnEvent", function(self, event, unit, a2, a3)
+	if event == "PLAYER_LOGIN" then
+		db = ns.db.rotation
+		place = CreateFrame("Frame", "HunterGodRotation", UIParent)
+		place:SetFrameStrata("MEDIUM")
+		place:SetSize(db.size, db.size)
+		place:Hide()
+		main = Square(place, false)
+		-- While you move it: a sample
+		spot = CreateFrame("Frame", nil, place)
+		spot:SetAllPoints(place)
+		local sample = Square(spot, false)
+		sample.icon:SetTexture(SpellIcon(STEPS[1].ids[1]))
+		spot:Hide()
+		-- The next one: half its size, to its right
+		after = CreateFrame("Frame", "HunterGodRotationNext", place)
+		after:SetPoint("LEFT", place, "RIGHT", NEXT_GAP, 0)
+		after:SetSize(floor(db.size / 2 + 0.5), floor(db.size / 2 + 0.5))
+		after.square = Square(after, true)
+		after.square.icon:SetTexture(SpellIcon(STEPS[2].ids[1]))
+		after:Hide()
+		ns.Movable(place, "rotation", DEFAULT_POINT, L.ROTATION_NAME)
+		table.insert(ns.refreshers, ns.StyleRotation)
+		self:RegisterEvent("PLAYER_REGEN_ENABLED")
+		self:RegisterEvent("PLAYER_TARGET_CHANGED")
+		self:RegisterEvent("SPELLS_CHANGED")
+		self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+		-- Not every client has these: one missing would stop the rest
+		pcall(self.RegisterEvent, self, "COMBAT_LOG_EVENT_UNFILTERED")
+		pcall(self.RegisterUnitEvent, self, "UNIT_COMBAT", "target")
+		ns.StyleRotation()
+		C_Timer.NewTicker(TICK, ns.UpdateRotation)
+		return
+	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+		if unit == "player" and a3 and not ns.IsSecret(a3) then Cast(a3) end
+	elseif event == "PLAYER_TARGET_CHANGED" then
+		serial = serial + 1
+	elseif event == "PLAYER_REGEN_ENABLED" or event == "SPELLS_CHANGED" then
+		ns.StyleRotation()
+		return
+	elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
+		pcall(CombatLog)
+		return
+	elseif event == "UNIT_COMBAT" then
+		UnitCombat(unit, a2)
+		return
+	end
+	ns.UpdateRotation()
+end)

@@ -80,6 +80,7 @@ UnitExists = function(u) if u == "target" then return G.target ~= nil end if u =
 CustomAuraContainerAuraProcessingPolicy = { None = 0 }
 UnitCanAttack = function() return G.target and G.target.hostile end
 UnitIsDead = function() return false end
+UnitIsDeadOrGhost = function() return G.dead or false end
 UnitAffectingCombat = function() return G.combat end
 InCombatLockdown = function() return G.combat end
 CheckInteractDistance = function(_, i) if G.secretRange or G.secretInteract then return SECRET end return G.dist <= (i == 3 and 8 or 28) end
@@ -2654,6 +2655,106 @@ S.now = S.now + 6
 G.RunTimers()
 check(not spot.shown, "locked again: gone")
 win.Hide(win)
+
+print()
+# ---------------------------------------------------------------- The rotation (Rotation.lua)
+lua.execute("""
+SPELLS[1978] = "Serpent Sting" SPELLS[19434] = "Aimed Shot" SPELLS[3044] = "Arcane Shot"
+OWN = {}   -- seconds left of each shot's own cooldown
+GCD_ON = false
+C_Spell.GetSpellCooldownDuration = function(id, ignoreGCD)
+  local left = OWN[id] or 0
+  if not ignoreGCD and GCD_ON and left < 1.5 then left = 1.5 end
+  return { IsZero = function() return left <= 0 end, GetRemainingDuration = function() return left end, left = left }
+end
+USABLE = {}
+C_Spell.IsSpellUsable = function(id) if USABLE[id] == nil then return true end return USABLE[id] end
+TARGET_AURAS = {}
+ROT_SAVED = { aura = C_UnitAuras.GetAuraDataByIndex, dead = UnitIsDeadOrGhost }
+C_UnitAuras.GetAuraDataByIndex = function(u, i, f)
+  if u == "target" then if G.secret then return SECRET end return TARGET_AURAS[i] end
+  return ROT_SAVED.aura(u, i, f)
+end
+UnitIsDeadOrGhost = function() return false end
+SWEEPS = {}
+""")
+rot = ns.RotationState()
+for name, sq in (("main", rot.main), ("next", rot.after.square)):
+    lua.execute("local sq, name = ... sq.cooldown.SetCooldownFromDurationObject = function(self, d) SWEEPS[name] = d.left end", sq, name)
+S.known[1978] = True
+S.known[19434] = True
+S.known[3044] = True
+S.npcGUID = "Creature-0-1-2-3-1234-0000AAAA"
+S.npcName = "Ghoul"
+S.target = lua.table(hostile=True)
+G.Fire("SPELLS_CHANGED")
+G.Fire("PLAYER_TARGET_CHANGED")
+
+
+def now_next():
+    ns.UpdateRotation()
+    return ns.rotationNow, ns.rotationNext
+
+
+after = rot.after
+check(now_next() == ("sting", "aimed") and rot.place.shown and after.shown, "no sting on the target: Serpent Sting, then Aimed Shot")
+check(G.rawequal(after.parent, rot.place) and after.point[1] == "LEFT" and after.point[3] == "RIGHT"
+      and after.width == db.rotation.size // 2, "the next one: to its right, half its size")
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
+G.TARGET_AURAS = lua.table(lua.table(name="Serpent Sting", expirationTime=S.now + 15, duration=15))
+check(now_next() == ("aimed", "arcane"), "the sting on: Aimed Shot, then Arcane Shot")
+G.OWN[19434] = 6
+check(now_next() == ("arcane", "aimed") and G.SWEEPS.next == 6, "Aimed Shot cooling: Arcane Shot, then Aimed Shot, its wait swept")
+G.OWN[3044] = 2
+G.OWN[19434] = 4
+check(now_next() == ("arcane", "aimed"), "both cooling: the one back first, then the other")
+G.OWN[3044] = None
+G.OWN[19434] = None
+G.GCD_ON = True
+check(now_next() == ("aimed", "arcane") and G.SWEEPS.main == 1.5, "the global cooldown doesn't hide Aimed Shot: the icon sweeps it")
+G.GCD_ON = False
+G.USABLE[19434] = False
+check(now_next()[0] == "arcane", "no mana for Aimed Shot: left out")
+G.USABLE[19434] = None
+# In a fight the debuffs are secret: the sting followed from the cast
+S.secret = True
+S.combat = True
+check(now_next()[0] == "aimed", "in a fight: the sting still on, from your cast")
+S.now = S.now + 16
+check(now_next()[0] == "sting", "its time over: Serpent Sting again")
+S.secret = False
+S.combat = False
+# An immune target: the sting cast, and not on it
+G.TARGET_AURAS = lua.table()
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
+S.now = S.now + 0.6
+now_next()
+check(db.rotation.immune["npc1234"] and ns.rotationNow == "aimed", "the sting didn't stay: that kind is immune, left out")
+G.Fire("PLAYER_TARGET_CHANGED")
+check(now_next()[0] == "aimed", "the same kind again: no sting")
+G.SlashCmdList.HUNTERGOD("rotation")
+G.SlashCmdList.HUNTERGOD("forgetimmune")
+check(now_next()[0] == "sting" and not db.rotation.immune["npc1234"], "forgotten: Serpent Sting again")
+# The next one turned off, a step turned off
+db.rotation.next = False
+now_next()
+check(not after.shown, "the next one can be turned off")
+db.rotation.next = True
+db.rotation.steps.sting = False
+check(now_next()[0] == "aimed", "a step turned off: left out")
+db.rotation.steps.sting = True
+ns.SetUnlocked(True)
+check(rot.place.shown and after.shown, "unlocked: shown, to drag")
+ns.SetUnlocked(False)
+S.target = None
+check(now_next() == (None, None) and not rot.place.shown, "no target: hidden")
+S.npcGUID = None
+S.npcName = None
+S.known[1978] = None
+S.known[19434] = None
+S.known[3044] = None
+lua.execute("C_UnitAuras.GetAuraDataByIndex = ROT_SAVED.aura UnitIsDeadOrGhost = ROT_SAVED.dead C_Spell.IsSpellUsable = nil C_Spell.GetSpellCooldownDuration = nil")
+G.Fire("SPELLS_CHANGED")
 
 print()
 # ---------------------------------------------------------------- Another class: nothing on screen

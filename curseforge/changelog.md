@@ -1,3 +1,8 @@
+# 1.10.0
+
+- **Rotation**: one icon with the shot to fire now, by priority: Serpent Sting when your target hasn't got yours and isn't immune to it, Aimed Shot whenever it's ready, Arcane Shot whenever it's ready. Beside it, half its size and to its right, the next one: what comes once you've fired this one. The big icon sweeps the global cooldown, the small one its own wait. When none is ready it shows the one back first. It shows with an enemy targeted; set it up in the Combat tab (size, the next one, each step) and move it with /huntergod unlock.
+- In a fight Forever hides your target's debuffs: Serpent Sting is followed from your casts. Targets immune to it are learned (the game's "Immune", or the sting not staying on out of combat) and that kind of creature is left without it; /huntergod forgetimmune forgets them. /huntergod rotation says how each step stands.
+
 # 1.9.3
 
 - **One gathering reminder, not two**: with FarmGod installed and its tracking reminder on, this addon leaves that reminder to FarmGod, so Find Herbs or Find Minerals is never asked for twice. Without FarmGod, or with its reminder off, it shows here as before.

@@ -94,6 +94,15 @@ local defaults = {
 		learned = {}, -- other spells the addon saw by those names: which proc each is
 		ignored = {}, -- ones it saw always on: a passive, not the proc
 	},
+	-- The rotation: the shot to fire now and the next one beside it (Rotation.lua)
+	rotation = {
+		enabled = true,
+		size = 52,
+		next = true, -- the next one, half its size, to its right
+		steps = {}, -- a step set to false is left out
+		cd = {}, -- each shot's own cooldown, as the game last said it
+		immune = {}, -- kinds of creature immune to your Serpent Sting
+	},
 	-- At the class trainer: when the talent reset price drops. The trainer options seen to lead to the reset
 	respec = { enabled = true, options = {} },
 	positions = {},
