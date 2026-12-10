@@ -10,8 +10,9 @@ local L = ns.L
 -- The icon sweeps the global cooldown, the next one its own wait (its cooldown, or the global one).
 -- In a fight Forever hides your target's debuffs from addons: the sting is followed from your casts
 -- (out of combat it's read from the debuff). An immune target is learned when the game says so
--- (the miss in the combat log, the "Immune" on the target), or when out of combat your sting
--- doesn't stay on it; that kind of creature is then left without it
+-- (the "Immune" on the target), or when out of combat your sting doesn't stay on it; that kind of
+-- creature is then left without it. Never the combat log: Forever keeps it from addons, and asking
+-- for it gets the addon blocked (1.10.0 did). Off until you turn it on
 local DEFAULT_POINT = { "CENTER", "CENTER", 0, -270 }
 local TICK = 0.1
 local NEXT_GAP = 4
@@ -360,20 +361,6 @@ local function Cast(spellID)
 	end
 end
 
--- What the game says of a miss: immune to your sting
-local function CombatLog()
-	if not (CombatLogGetCurrentEventInfo and pendingSting) then return end
-	local _, sub, _, source, _, _, _, dest, _, _, _, _, spellName, _, missType = CombatLogGetCurrentEventInfo()
-	sub, source, dest, spellName, missType = Plain(sub), Plain(source), Plain(dest), Plain(spellName), Plain(missType)
-	if sub ~= "SPELL_MISSED" or missType ~= "IMMUNE" then return end
-	if source ~= Plain(UnitGUID("player")) or spellName ~= SpellName(byKey.sting.spell) then return end
-	if dest == pendingSting.target then
-		MarkImmune(pendingSting.kind)
-		stingEnds[dest] = nil
-		pendingSting = nil
-	end
-end
-
 -- "Immune" over your target, right after your sting
 local function UnitCombat(unit, action)
 	if unit ~= "target" or Plain(action) ~= "IMMUNE" or not pendingSting then return end
@@ -450,8 +437,7 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		self:RegisterEvent("PLAYER_TARGET_CHANGED")
 		self:RegisterEvent("SPELLS_CHANGED")
 		self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
-		-- Not every client has these: one missing would stop the rest
-		pcall(self.RegisterEvent, self, "COMBAT_LOG_EVENT_UNFILTERED")
+		-- Not every client may have it: one missing would stop the rest
 		pcall(self.RegisterUnitEvent, self, "UNIT_COMBAT", "target")
 		ns.StyleRotation()
 		C_Timer.NewTicker(TICK, ns.UpdateRotation)
@@ -462,9 +448,6 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		serial = serial + 1
 	elseif event == "PLAYER_REGEN_ENABLED" or event == "SPELLS_CHANGED" then
 		ns.StyleRotation()
-		return
-	elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
-		pcall(CombatLog)
 		return
 	elseif event == "UNIT_COMBAT" then
 		UnitCombat(unit, a2)

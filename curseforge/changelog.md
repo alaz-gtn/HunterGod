@@ -1,3 +1,8 @@
+# 1.10.1
+
+- **Fixed**: 1.10.0 made the game say "HunterGod has been blocked from an action only available to the Blizzard UI". It asked for the combat log, which Forever keeps from addons; it no longer does. Immune targets are still learned from the "Immune" over your target.
+- **The rotation comes turned off**: turn it on in the Combat tab, Rotation section. If 1.10.0 had it on, it's turned off once.
+
 # 1.10.0
 
 - **Rotation**: one icon with the shot to fire now, by priority: Serpent Sting when your target hasn't got yours and isn't immune to it, Aimed Shot whenever it's ready, Arcane Shot whenever it's ready. Beside it, half its size and to its right, the next one: what comes once you've fired this one. The big icon sweeps the global cooldown, the small one its own wait. When none is ready it shows the one back first. It shows with an enemy targeted; set it up in the Combat tab (size, the next one, each step) and move it with /huntergod unlock.

@@ -2524,10 +2524,17 @@ for saved, fresh, want in ((dict(size=60, alpha=85, calm=35), False, (40, 60, 20
     old = lua.table(procs=lua.table(size=saved["size"], alpha=saved["alpha"], calm=saved["calm"]), version=saved.get("v"))
     ns.MigrateSettings(old, fresh)
     got = (old.procs.size, old.procs.alpha, old.procs.calm)
-    check(got == want and old.version == 2, f"settings from 1.5.0 {saved}: what was left as it came gets smaller and fainter {got}")
+    check(got == want and old.version == 3, f"settings from 1.5.0 {saved}: what was left as it came gets smaller and fainter {got}")
 fresh_db = lua.table()
 ns.MigrateSettings(fresh_db, True)
-check(fresh_db.version == 2, "new settings start at the current version")
+check(fresh_db.version == 3, "new settings start at the current version")
+# 1.10.0 brought the rotation on: off for those who had it so
+old = lua.table(rotation=lua.table(enabled=True), version=2)
+ns.MigrateSettings(old, False)
+check(old.rotation.enabled is False and old.version == 3, "settings from 1.10.0: the rotation turned off")
+old = lua.table(rotation=lua.table(enabled=True), version=3)
+ns.MigrateSettings(old, False)
+check(old.rotation.enabled is True, "turned on afterwards: it stays on")
 check(not speed.spot.shown, "the samples are hidden")
 
 S.auras = lua.table("Quick Shots")
@@ -2679,6 +2686,9 @@ UnitIsDeadOrGhost = function() return false end
 SWEEPS = {}
 """)
 rot = ns.RotationState()
+check(db.rotation.enabled is False, "the rotation comes off: it's turned on in the Combat tab")
+check(not any(f.events["COMBAT_LOG_EVENT_UNFILTERED"] for f in G.FRAMES.values()), "never the combat log (Forever blocks the addon for it)")
+db.rotation.enabled = True
 for name, sq in (("main", rot.main), ("next", rot.after.square)):
     lua.execute("local sq, name = ... sq.cooldown.SetCooldownFromDurationObject = function(self, d) SWEEPS[name] = d.left end", sq, name)
 S.known[1978] = True
