@@ -20,6 +20,7 @@ local GCD = 1.5
 local GCD_SPELL = 61304 -- the global cooldown, as a spell
 local STING_SECONDS = 15
 local IMMUNE_WINDOW = 1.5 -- an "immune" this soon after your sting is its
+local SWIPE_ALPHA = 0.8 -- the sweep's darkness
 
 local STEPS = {
 	{ key = "sting", ids = { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 } }, -- Serpent Sting
@@ -218,6 +219,8 @@ local function Square(parent, numbers)
 		if cooldown.SetDrawEdge then cooldown:SetDrawEdge(false) end
 		if cooldown.SetDrawBling then cooldown:SetDrawBling(false) end
 		if cooldown.SetHideCountdownNumbers then cooldown:SetHideCountdownNumbers(not numbers) end
+		-- Dark, so the wait shows: the game's is too faint over an icon
+		if cooldown.SetSwipeColor then cooldown:SetSwipeColor(0, 0, 0, SWIPE_ALPHA) end
 		frame.cooldown = cooldown
 	end
 	return frame
@@ -315,6 +318,8 @@ function ns.UpdateRotation()
 		return db.cd[s.key] or s.cd
 	end
 	main.icon:SetTexture(SpellIcon(first.spell))
+	-- In grey while it has to wait: none ready, or the global cooldown running
+	main.icon:SetDesaturated(waits[first.key] > 0.05 or GlobalRunning() == true)
 	Sweep(main, first, waits[first.key], Total(first), now)
 	-- Once it's fired: its cooldown starts, or the sting is on
 	local later = {}
@@ -328,6 +333,8 @@ function ns.UpdateRotation()
 		return
 	end
 	after.square.icon:SetTexture(SpellIcon(nextStep.spell))
+	-- In grey while its own cooldown runs (or the sting is still on)
+	after.square.icon:SetDesaturated((waits[nextStep.key] or 0) > 0.05)
 	-- Its wait from now: its own, or the shot before it plus the global cooldown
 	local wait = later[nextStep.key]
 	Sweep(after.square, nextStep, wait, nextStep == first and Total(first) or Total(nextStep), now)

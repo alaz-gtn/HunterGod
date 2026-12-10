@@ -2715,9 +2715,11 @@ G.TARGET_AURAS = lua.table(lua.table(name="Serpent Sting", expirationTime=S.now 
 check(now_next() == ("aimed", "arcane"), "the sting on: Aimed Shot, then Arcane Shot")
 G.OWN[19434] = 6
 check(now_next() == ("arcane", "aimed") and G.SWEEPS.next == 6, "Aimed Shot cooling: Arcane Shot, then Aimed Shot, its wait swept")
+check(rot.after.square.icon.desat is True and not rot.main.icon.desat, "the next one in grey while it cools down, the icon in colour")
 G.OWN[3044] = 2
 G.OWN[19434] = 4
 check(now_next() == ("arcane", "aimed"), "both cooling: the one back first, then the other")
+check(rot.main.icon.desat is True, "none ready: the icon in grey")
 G.OWN[3044] = None
 G.OWN[19434] = None
 G.GCD_ON = True

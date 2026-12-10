@@ -1,3 +1,7 @@
+# 1.10.2
+
+- **A clearer wait on the rotation**: the cooldown sweep is darker, and the icons turn grey while they wait (the global cooldown, or a cooldown of their own), back in colour when they're ready.
+
 # 1.10.1
 
 - **Fixed**: 1.10.0 made the game say "HunterGod has been blocked from an action only available to the Blizzard UI". It asked for the combat log, which Forever keeps from addons; it no longer does. Immune targets are still learned from the "Immune" over your target.
