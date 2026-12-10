@@ -1,3 +1,7 @@
+# 1.10.5
+
+- **Fixed**: a Lua error at a repair bot ("attempt to perform string conversion on a secret string value", Map.lua). Forever hides the bot's ID; the addon now leaves it alone instead of trying to read it to record an ammo vendor.
+
 # 1.10.4
 
 - **A click puts your target's tracking on**: out of combat, the tracking icon to the left of the rotation is a button while that tracking is off. The game doesn't let addons change such a button in a fight, so it goes as the fight starts and comes back after it; in the fight the icon alone keeps showing it.

@@ -636,6 +636,13 @@ G.Fire("MERCHANT_SHOW")
 G.RunTimers()
 check(low not in vendor_ids() and db.notAmmo[low], f"vendor without ammo removed: {printed}")
 
+# A repair bot: the game gives its GUID hidden (11 Dec 2026, "attempt to perform string conversion on a secret")
+S.npcGUID = G.SECRET
+S.merchant = lua.table(159, 2512)
+G.Fire("MERCHANT_SHOW")
+G.RunTimers()
+check(True, "a repair bot with a hidden GUID: no error, nothing recorded")
+
 # ---------------------------------------------------------------- Range
 rng = G.NAMED["HunterGodRange"]
 rspot = G.NAMED["HunterGodRangeSpot"]

@@ -474,7 +474,8 @@ end
 -- listed vendor turns out not to sell any it is removed from the map
 local function ScanMerchant()
 	local guid = UnitGUID("npc")
-	if not guid then return end
+	-- A repair bot (Jeeves and the like) gives it hidden: nothing to record then
+	if not guid or ns.IsSecret(guid) then return end
 	local unitType, _, _, _, _, npcID = strsplit("-", guid)
 	npcID = tonumber(npcID)
 	if unitType ~= "Creature" or not npcID then return end
