@@ -2720,9 +2720,23 @@ now_next()
 check(track.shown and track.square.icon.tex == 77 and G.rawequal(track.parent, rot.place) and track.point[1] == "RIGHT"
       and track.point[3] == "LEFT" and track.width == db.rotation.size // 2, "an undead targeted: Track Undead to its left")
 check(track.square.edge.color[1] > 0.5 and track.alpha == 1, "not on: bright, with a red edge")
+button = rot.button
+check(button.shown and button.attrs["type1"] == "spell" and button.attrs["spell1"] == "Track Undead"
+      and button.template == "SecureActionButtonTemplate", "out of combat a button over it: a click puts it on")
+S.combat = True
+G.Fire("PLAYER_REGEN_DISABLED")
+check(not button.shown and track.shown, "a fight starts: the button goes (the game won't let it change), the icon stays")
+S.creatureType = "Beast"
+G.Fire("PLAYER_TARGET_CHANGED")
+now_next()
+S.creatureType = "Undead"
+S.combat = False
+G.Fire("PLAYER_REGEN_ENABLED")
+check(button.shown, "the fight over: the button back")
 G.TRACKING[1].active = True
 now_next()
 check(track.shown and track.alpha < 1 and track.square.edge.color[1] == 0, "on: faint")
+check(not button.shown, "on: no button")
 S.combat = True
 S.secret = True
 now_next()

@@ -35,7 +35,7 @@ for i, s in ipairs(STEPS) do
 end
 
 local db
-local place, spot, after, main, track
+local place, spot, after, main, track, trackButton
 local serial = 0 -- the target, when the game won't give its GUID
 local stingEnds = {} -- by target: when your sting runs out
 local pendingSting -- your last sting: on which target and when, until it's seen on it
@@ -278,11 +278,29 @@ local function Pick(waits, t)
 	return soonest
 end
 
+-- Out of combat the tracking's icon is a button too: a click puts it on. A secure button, so the
+-- game only lets it come, go or change out of combat: it's hidden as a fight starts, and in the
+-- fight the icon alone goes on showing it. Not a child of the rotation (hiding that in a fight
+-- would hide it): it hangs from UIParent, on top of the icon
+local function SyncButton()
+	if not trackButton or InCombatLockdown() then return end
+	local name = not ns.unlocked and place:IsShown() and track:IsShown() and track.off or nil
+	if name then
+		trackButton:SetAttribute("spell1", name)
+		trackButton.spell = name
+		trackButton:Show()
+	else
+		trackButton.spell = nil
+		trackButton:Hide()
+	end
+end
+
 -- To its left: the tracking your target asks for. Bright with a red edge while it's off, faint once
--- it's on. Only an icon (a button couldn't change in a fight): the click is the one by the portrait
+-- it's on
 local function UpdateTrack()
 	local e = db.track and ns.TargetTrack and ns.TargetTrack()
 	ns.rotationTrack = e and e.name or nil
+	track.off = e and not e.active and e.name or nil
 	if not e then
 		track:Hide()
 		return
@@ -298,7 +316,7 @@ local function UpdateTrack()
 	track:Show()
 end
 
-function ns.UpdateRotation()
+local function UpdateRotation()
 	if not place then return end
 	if ns.unlocked then
 		spot:Show()
@@ -361,6 +379,11 @@ function ns.UpdateRotation()
 	local wait = later[nextStep.key]
 	Sweep(after.square, nextStep, wait, nextStep == first and Total(first) or Total(nextStep), now)
 	after:Show()
+end
+
+function ns.UpdateRotation()
+	UpdateRotation()
+	SyncButton()
 end
 
 function ns.StyleRotation()
@@ -435,7 +458,7 @@ ns.commands.olvidarinmunes = Report
 
 -- For the tests
 function ns.RotationState()
-	return { place = place, after = after, main = main, track = track, steps = STEPS, stingEnds = stingEnds }
+	return { place = place, after = after, main = main, track = track, button = trackButton, steps = STEPS, stingEnds = stingEnds }
 end
 
 local events = CreateFrame("Frame")
@@ -470,9 +493,26 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		track.square.edge:SetPoint("BOTTOMRIGHT", 2, -2)
 		track.square.icon:SetTexture(SpellIcon(1494))
 		track:Hide()
+		trackButton = CreateFrame("Button", "HunterGodRotationTrackButton", UIParent, "SecureActionButtonTemplate")
+		trackButton:SetAllPoints(track)
+		trackButton:SetFrameStrata("MEDIUM")
+		trackButton:SetFrameLevel(track:GetFrameLevel() + 10)
+		trackButton:RegisterForClicks("AnyUp", "AnyDown")
+		trackButton:SetAttribute("type1", "spell")
+		trackButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+		trackButton:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+			GameTooltip:AddLine(format(L.TRACK_MATCH, self.spell or ""))
+			GameTooltip:Show()
+		end)
+		trackButton:SetScript("OnLeave", GameTooltip_Hide)
+		trackButton:HookScript("PostClick", function() C_Timer.After(0.3, ns.UpdateRotation) end)
+		trackButton:Hide()
 		ns.Movable(place, "rotation", DEFAULT_POINT, L.ROTATION_NAME)
 		table.insert(ns.refreshers, ns.StyleRotation)
 		self:RegisterEvent("PLAYER_REGEN_ENABLED")
+		self:RegisterEvent("PLAYER_REGEN_DISABLED")
+		pcall(self.RegisterEvent, self, "MINIMAP_UPDATE_TRACKING")
 		self:RegisterEvent("PLAYER_TARGET_CHANGED")
 		self:RegisterEvent("SPELLS_CHANGED")
 		self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
@@ -483,6 +523,9 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		return
 	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 		if unit == "player" and a3 and not ns.IsSecret(a3) then Cast(a3) end
+	elseif event == "PLAYER_REGEN_DISABLED" then
+		trackButton:Hide() -- the last moment the game lets it go
+		return
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		serial = serial + 1
 	elseif event == "PLAYER_REGEN_ENABLED" or event == "SPELLS_CHANGED" then

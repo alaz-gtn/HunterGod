@@ -1,3 +1,7 @@
+# 1.10.4
+
+- **A click puts your target's tracking on**: out of combat, the tracking icon to the left of the rotation is a button while that tracking is off. The game doesn't let addons change such a button in a fight, so it goes as the fight starts and comes back after it; in the fight the icon alone keeps showing it.
+
 # 1.10.3
 
 - **Your target's tracking beside the rotation**: to the left of the rotation icon, the same size as the next one, the tracking your target asks for (Track Beasts on a beast, Track Undead on an undead...). Bright with a red edge while it's off, faint once it's on. It's only an icon: the click that puts it on is the button by the target's portrait, out of combat. It can be turned off in the Combat tab.
