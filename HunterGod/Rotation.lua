@@ -78,6 +78,19 @@ local function Cooling(spell)
 	return active and true or false, info
 end
 
+-- Seconds left of the global cooldown, from the game's own timer for it; nil when it won't say.
+-- Only this greys the icons: the spells' own cooldowns look like it and greyed what you could cast
+local QUEUE = 0.4 -- this close to the end the game already takes the next spell
+local function GlobalLeft(now)
+	local info = C_Spell.GetSpellCooldown(GCD_SPELL)
+	if info == nil then return 0 end
+	if type(info) ~= "table" or ns.IsSecret(info) then return nil end
+	local start, duration = Plain(info.startTime), Plain(info.duration)
+	if start == nil or duration == nil then return nil end
+	if duration <= 0 then return 0 end
+	return max(start + duration - now, 0)
+end
+
 -- The global cooldown running? nil when the game won't say
 local function GlobalRunning()
 	local cooling = Cooling(GCD_SPELL)
@@ -102,7 +115,8 @@ local OUT_OF_RANGE = { 0.8, 0.1, 0.1 }
 
 local function OutOfRange(spell)
 	if not (C_Spell and C_Spell.IsSpellInRange) or not UnitExists("target") then return false end
-	local within = Plain(C_Spell.IsSpellInRange(spell, "target"))
+	-- By name, as your spellbook has it: the number can miss the reach your talents give it
+	local within = Plain(C_Spell.IsSpellInRange(SpellName(spell) or spell, "target"))
 	return within == false or within == 0
 end
 
@@ -382,7 +396,8 @@ local function UpdateRotation()
 	end
 	main.icon:SetTexture(SpellIcon(first.spell))
 	-- In grey while it has to wait: none ready, or the global cooldown running
-	main.icon:SetDesaturated(waits[first.key] > 0.05 or GlobalRunning() == true)
+	local left = GlobalLeft(now)
+	main.icon:SetDesaturated(waits[first.key] > QUEUE or (left ~= nil and left > QUEUE))
 	ns.rotationTint = Tint(main.icon, first.spell)
 	Sweep(main, first, waits[first.key], Total(first), now)
 	-- Once it's fired: its cooldown starts, or the sting is on
@@ -398,7 +413,7 @@ local function UpdateRotation()
 	end
 	after.square.icon:SetTexture(SpellIcon(nextStep.spell))
 	-- In grey while its own cooldown runs (or the sting is still on)
-	after.square.icon:SetDesaturated((waits[nextStep.key] or 0) > 0.05)
+	after.square.icon:SetDesaturated((waits[nextStep.key] or 0) > QUEUE)
 	ns.rotationNextTint = Tint(after.square.icon, nextStep.spell)
 	-- Its wait from now: its own, or the shot before it plus the global cooldown
 	local wait = later[nextStep.key]

@@ -2799,7 +2799,7 @@ check(now_next()[0] == "sting" and not db.rotation.immune["npc1234"], "forgotten
 lua.execute("""
 ROT_RANGE, RANGE_ANSWER = C_Spell.IsSpellInRange, nil
 C_Spell.IsSpellUsable = function(id) if NO_MANA_FOR == id then return false, true end return true, false end
-C_Spell.IsSpellInRange = function(spell, unit) if spell == 1978 then return RANGE_ANSWER end return ROT_RANGE(spell, unit) end
+C_Spell.IsSpellInRange = function(spell, unit) if spell == 1978 or spell == "Serpent Sting" then return RANGE_ANSWER end return ROT_RANGE(spell, unit) end
 """)
 
 

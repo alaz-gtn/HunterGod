@@ -1,3 +1,8 @@
+# 1.10.7
+
+- **Fixed**: the rotation icons greyed spells you could cast. Grey now comes only from the game's own global cooldown timer, and not in its last 0.4 s (the game already takes the next spell then).
+- **Fixed**: spells marked out of range that were in range: the range is now asked by the spell's name, as your spellbook has it (with the reach your talents give it).
+
 # 1.10.6
 
 - **Rotation icons in the game's colours**: blue when you lack the mana for that spell (it now keeps its place instead of being skipped), red when your target is out of its range. Both the main icon and the next one. When the game keeps the range secret in a fight, no red.
