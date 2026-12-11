@@ -1,3 +1,7 @@
+# 1.10.6
+
+- **Rotation icons in the game's colours**: blue when you lack the mana for that spell (it now keeps its place instead of being skipped), red when your target is out of its range. Both the main icon and the next one. When the game keeps the range secret in a fight, no red.
+
 # 1.10.5
 
 - **Fixed**: a Lua error at a repair bot ("attempt to perform string conversion on a secret string value", Map.lua). Forever hides the bot's ID; the addon now leaves it alone instead of trying to read it to record an ammo vendor.

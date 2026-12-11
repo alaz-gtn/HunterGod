@@ -2795,6 +2795,30 @@ check(now_next()[0] == "aimed", "the same kind again: no sting")
 G.SlashCmdList.HUNTERGOD("rotation")
 G.SlashCmdList.HUNTERGOD("forgetimmune")
 check(now_next()[0] == "sting" and not db.rotation.immune["npc1234"], "forgotten: Serpent Sting again")
+# The game's colours: blue without the mana (and it keeps its place), red out of range, none when secret
+lua.execute("""
+ROT_RANGE, RANGE_ANSWER = C_Spell.IsSpellInRange, nil
+C_Spell.IsSpellUsable = function(id) if NO_MANA_FOR == id then return false, true end return true, false end
+C_Spell.IsSpellInRange = function(spell, unit) if spell == 1978 then return RANGE_ANSWER end return ROT_RANGE(spell, unit) end
+""")
+
+
+def tint(icon):
+    return tuple(round(icon.vertex[i], 2) for i in (1, 2, 3))
+
+
+G.NO_MANA_FOR = 1978
+check(now_next()[0] == "sting" and ns.rotationTint == "mana" and tint(rot.main.icon) == (0.5, 0.5, 1),
+      "Serpent Sting without the mana: still first, in blue")
+G.NO_MANA_FOR = None
+G.RANGE_ANSWER = False
+check(now_next()[0] == "sting" and ns.rotationTint == "range" and tint(rot.main.icon) == (0.8, 0.1, 0.1),
+      "out of range: in red")
+G.RANGE_ANSWER = G.SECRET
+check(now_next()[0] == "sting" and ns.rotationTint is None and tint(rot.main.icon) == (1, 1, 1),
+      "the range secret: no colour")
+G.RANGE_ANSWER = None
+lua.execute("C_Spell.IsSpellInRange = ROT_RANGE C_Spell.IsSpellUsable = function(id) if USABLE[id] == nil then return true end return USABLE[id] end")
 # The next one turned off, a step turned off
 db.rotation.next = False
 now_next()

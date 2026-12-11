@@ -86,10 +86,33 @@ local function GlobalRunning()
 	if s.spell then return (Cooling(s.spell)) end
 end
 
--- Enough mana? Only a clear no leaves it out
+-- Enough mana? Only a clear no leaves it out, unless all it lacks is mana: then it stays, in blue
 local function Usable(spell)
-	if not (C_Spell and C_Spell.IsSpellUsable) then return true end
-	return Plain(C_Spell.IsSpellUsable(spell)) ~= false
+	if not (C_Spell and C_Spell.IsSpellUsable) then return true, false end
+	local usable, noMana = C_Spell.IsSpellUsable(spell)
+	usable, noMana = Plain(usable), Plain(noMana)
+	if usable == false and noMana == true then return true, true end
+	return usable ~= false, false
+end
+
+-- The colours of the game's action buttons: blue without the mana, red out of range (nothing when
+-- the game keeps the range secret)
+local NO_MANA = { 0.5, 0.5, 1 }
+local OUT_OF_RANGE = { 0.8, 0.1, 0.1 }
+
+local function OutOfRange(spell)
+	if not (C_Spell and C_Spell.IsSpellInRange) or not UnitExists("target") then return false end
+	local within = Plain(C_Spell.IsSpellInRange(spell, "target"))
+	return within == false or within == 0
+end
+
+-- Colours an icon for its spell: "mana", "range" or nil
+local function Tint(icon, spell)
+	local _, noMana = Usable(spell)
+	local why = noMana and "mana" or (OutOfRange(spell) and "range") or nil
+	local c = why == "mana" and NO_MANA or why == "range" and OUT_OF_RANGE or nil
+	if c then icon:SetVertexColor(c[1], c[2], c[3]) else icon:SetVertexColor(1, 1, 1) end
+	return why
 end
 
 -- How long a shot takes, for what's back by then: the global cooldown at least
@@ -360,6 +383,7 @@ local function UpdateRotation()
 	main.icon:SetTexture(SpellIcon(first.spell))
 	-- In grey while it has to wait: none ready, or the global cooldown running
 	main.icon:SetDesaturated(waits[first.key] > 0.05 or GlobalRunning() == true)
+	ns.rotationTint = Tint(main.icon, first.spell)
 	Sweep(main, first, waits[first.key], Total(first), now)
 	-- Once it's fired: its cooldown starts, or the sting is on
 	local later = {}
@@ -375,6 +399,7 @@ local function UpdateRotation()
 	after.square.icon:SetTexture(SpellIcon(nextStep.spell))
 	-- In grey while its own cooldown runs (or the sting is still on)
 	after.square.icon:SetDesaturated((waits[nextStep.key] or 0) > 0.05)
+	ns.rotationNextTint = Tint(after.square.icon, nextStep.spell)
 	-- Its wait from now: its own, or the shot before it plus the global cooldown
 	local wait = later[nextStep.key]
 	Sweep(after.square, nextStep, wait, nextStep == first and Total(first) or Total(nextStep), now)
