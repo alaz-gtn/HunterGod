@@ -19,10 +19,15 @@ local SLOTS = {
 ns.CONSUMABLE_SLOTS = SLOTS
 local WELL_FED = 19705 -- every Well Fed is called this
 local MAIN_HAND = INVSLOT_MAINHAND or 16
-local WIDTH, HEIGHT, GAP = 190, 18, 3
+-- MageGod's look (asked so on 13 Dec 2026): a stack of dark bars, all as long as the longest, each
+-- with a stripe on its left, the icon in a thin frame and the text in narrow letters; the hunter's
+-- green where the mage has blue. What's on in light green with its time, running out in amber,
+-- missing in red with how many you carry, none in grey
+local WIDTH, HEIGHT, GAP = 150, 22, 2
 local SOON = 300 -- under this many seconds left: amber
-local TEXTURE = "Interface\\TargetingFrame\\UI-StatusBar"
-local HAVE, SHORT, MISSING, NONE = { 0.25, 0.7, 0.3 }, { 0.95, 0.65, 0.1 }, { 0.75, 0.12, 0.12 }, { 0.35, 0.35, 0.35 }
+local HUNTER = { 0.67, 0.83, 0.45 }
+local NAME = { 0.88, 0.95, 0.8 }
+local HAVE, SHORT, MISSING, NONE = { 0.67, 0.83, 0.45 }, { 1, 0.72, 0.2 }, { 1, 0.35, 0.3 }, { 0.5, 0.5, 0.5 }
 
 local db
 local byName = {} -- buff name -> slot key
@@ -159,9 +164,9 @@ end
 ns.ConsumableName = SlotName
 
 local function Clock(seconds)
-	if seconds >= 3600 then return format("%dh %02dm", seconds / 3600, seconds % 3600 / 60) end
+	if seconds >= 3600 then return format("%dh %02dm", floor(seconds / 3600), floor(seconds % 3600 / 60)) end
 	if seconds >= 60 then return format("%dm", math.ceil(seconds / 60)) end
-	return format("%ds", seconds)
+	return format("%ds", floor(seconds))
 end
 
 local function Click_OnEnter(self)
@@ -182,23 +187,31 @@ local function Row(i)
 	r:SetPoint("TOPLEFT", 0, -(i - 1) * (HEIGHT + GAP))
 	local back = r:CreateTexture(nil, "BACKGROUND")
 	back:SetAllPoints()
-	back:SetColorTexture(0, 0, 0, 0.6)
+	back:SetColorTexture(0.02, 0.05, 0.03, 0.8)
+	r.stripe = r:CreateTexture(nil, "BORDER")
+	r.stripe:SetPoint("TOPLEFT")
+	r.stripe:SetPoint("BOTTOMLEFT")
+	r.stripe:SetWidth(2)
+	r.stripe:SetColorTexture(HUNTER[1], HUNTER[2], HUNTER[3], 1)
 	r.icon = r:CreateTexture(nil, "ARTWORK")
-	r.icon:SetSize(HEIGHT, HEIGHT)
-	r.icon:SetPoint("LEFT")
+	r.icon:SetSize(HEIGHT - 6, HEIGHT - 6)
+	r.icon:SetPoint("LEFT", 6, 0)
 	r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	r.bar = CreateFrame("StatusBar", nil, r)
-	r.bar:SetPoint("TOPLEFT", HEIGHT + 1, -1)
-	r.bar:SetPoint("BOTTOMRIGHT", -1, 1)
-	r.bar:SetStatusBarTexture(TEXTURE)
-	r.bar:SetMinMaxValues(0, 1)
-	r.name = r.bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	r.name:SetPoint("LEFT", 4, 0)
-	r.name:SetJustifyH("LEFT")
-	r.time = r.bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	r.time:SetPoint("RIGHT", -4, 0)
-	r.name:SetPoint("RIGHT", r.time, "LEFT", -4, 0)
-	r.name:SetWordWrap(false)
+	r.edge = r:CreateTexture(nil, "BORDER")
+	r.edge:SetPoint("TOPLEFT", r.icon, -1, 1)
+	r.edge:SetPoint("BOTTOMRIGHT", r.icon, 1, -1)
+	r.edge:SetColorTexture(HUNTER[1], HUNTER[2], HUNTER[3], 0.9)
+	r.name = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	r.name:SetPoint("LEFT", r.icon, "RIGHT", 7, 0)
+	r.time = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	r.time:SetPoint("RIGHT", -7, 0)
+	for _, text in ipairs({ r.name, r.time }) do
+		text:SetFont(GameFontNormal:GetFont(), 13, "")
+		text:SetFont(ns.THIN_FONT, 13, "")
+		text:SetShadowOffset(1, -1)
+		text:SetShadowColor(0, 0, 0, 1)
+	end
+	r.name:SetTextColor(NAME[1], NAME[2], NAME[3])
 	-- The click: a secure button laid on the row, out of combat only
 	local click = CreateFrame("Button", "HunterGodConsumableClick" .. i, UIParent, "SecureActionButtonTemplate")
 	click:SetAllPoints(r)
@@ -206,7 +219,9 @@ local function Row(i)
 	click:SetFrameLevel(r:GetFrameLevel() + 5)
 	click:RegisterForClicks("AnyUp", "AnyDown")
 	click:SetAttribute("type1", "item")
-	click:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2", "ADD")
+	click:SetHighlightTexture("Interface\\Buttons\\WHITE8X8", "ADD")
+	local light = click:GetHighlightTexture()
+	if light then light:SetVertexColor(HUNTER[1], HUNTER[2], HUNTER[3], 0.12) end
 	click:SetScript("OnEnter", Click_OnEnter)
 	click:SetScript("OnLeave", GameTooltip_Hide)
 	click:Hide()
@@ -236,7 +251,7 @@ local function Paint()
 		return
 	end
 	local now = GetTime()
-	local n = 0
+	local n, width = 0, WIDTH
 	for _, s in ipairs(SLOTS) do
 		if db.slots[s.key] ~= false then
 			n = n + 1
@@ -250,19 +265,18 @@ local function Paint()
 			r.name:SetText(name)
 			local color
 			if left and left > 0 then
-				r.bar:SetValue(st.ends == math.huge and 1 or min(left / (st.lasts or s.last), 1))
-				r.time:SetText(st.ends == math.huge and "" or Clock(left))
+				r.time:SetText(st.ends == math.huge and L.CONSUMABLE_ON or Clock(left))
 				color = left < SOON and SHORT or HAVE
 				r.icon:SetDesaturated(false)
 				-- Running out: a click puts on a fresh one; otherwise nothing to use
 				if left >= SOON then itemID = nil end
 			else
-				r.bar:SetValue(1)
-				r.time:SetText(count and format("x%d", count) or L.CONSUMABLE_NONE)
+				r.time:SetText(count and format(L.CONSUMABLE_MISSING_COUNT, count) or L.CONSUMABLE_NONE)
 				color = count and MISSING or NONE
 				r.icon:SetDesaturated(not count)
 			end
-			r.bar:SetStatusBarColor(color[1], color[2], color[3], 0.85)
+			r.time:SetTextColor(color[1], color[2], color[3])
+			width = max(width, (r.name:GetStringWidth() or 0) + (r.time:GetStringWidth() or 0) + HEIGHT + 30)
 			local click = r.click
 			click.key, click.itemID, click.weapon, click.name = s.key, itemID, s.weapon, name
 			if not Locked() then
@@ -276,7 +290,9 @@ local function Paint()
 		rows[i]:Hide()
 		if not Locked() then rows[i].click:Hide() end
 	end
-	panel:SetSize(WIDTH, max(n * (HEIGHT + GAP) - GAP, HEIGHT))
+	-- All as long as the longest, so they stack as one block
+	for i = 1, n do rows[i]:SetWidth(width) end
+	panel:SetSize(width, max(n * (HEIGHT + GAP) - GAP, HEIGHT))
 	panel:SetShown(n > 0)
 end
 

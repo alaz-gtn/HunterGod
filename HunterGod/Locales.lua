@@ -315,6 +315,7 @@ local L = {
 	AMMO_PICK_ON = "Equipped",
 	CONSUMABLE_NONE = "none in bags",
 	CONSUMABLE_MISSING = "missing",
+	CONSUMABLE_MISSING_COUNT = "missing · %d",
 	CONSUMABLE_IN_BAGS = "%d in your bags",
 	CONSUMABLE_ON = "on",
 	CLICK_CAST = "Click: %s",
@@ -661,6 +662,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.AMMO_PICK_ON = "Equipada"
 	L.CONSUMABLE_NONE = "no tienes"
 	L.CONSUMABLE_MISSING = "falta"
+	L.CONSUMABLE_MISSING_COUNT = "falta · %d"
 	L.CONSUMABLE_IN_BAGS = "%d en las bolsas"
 	L.CONSUMABLE_ON = "puesto"
 	L.CLICK_CAST = "Clic: %s"

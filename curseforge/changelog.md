@@ -1,3 +1,7 @@
+# 1.11.3
+
+- The raid consumables take MageGod's look: dark bars as long as the longest, a green stripe on the left, the icon in a thin green frame and narrow letters. The time left in green (amber under 5 minutes), "missing · 40" in red, none in grey.
+
 # 1.11.2
 
 - **Rotation: Serpent Sting stayed asked for after you cast it.** The sting is a shot that flies: read right after the cast, out of combat, the target didn't have it yet, that wiped your cast, and once the fight hid the debuff the icon kept asking for it until you cast it again. Now your cast counts while the shot is in the air.
