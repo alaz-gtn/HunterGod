@@ -1,3 +1,7 @@
+# 1.11.5
+
+- **Rotation: Serpent Sting asked for while it was still on.** In a fight Forever hides your target's identity, so a sting cast before the pull was looked for under another name and not found. Now the target keeps the name it had when you picked it. The sting's length is also read from its description until the debuff says it.
+
 # 1.11.4
 
 - **Rotation order**: Arcane Shot first, Aimed Shot as soon as it's back, and Serpent Sting after them, when your target hasn't got it.

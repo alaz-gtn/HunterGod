@@ -2790,6 +2790,27 @@ S.now = S.now + 16
 check(now_next()[0] == "sting", "its time over: Serpent Sting again")
 S.secret = False
 S.combat = False
+# Cast before the pull, then the fight hides the target's GUID: the sting is still found (13 Dec:
+# it was asked for with 5 s of it left)
+S.now = S.now + 16
+G.TARGET_AURAS = lua.table()
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
+lua.execute("ROT_GUID = UnitGUID UnitGUID = function(u) if HIDE_GUID and u == 'target' then return SECRET end return ROT_GUID(u) end")
+G.HIDE_GUID = True
+S.secret = True
+S.combat = True
+S.now = S.now + 10
+G.OWN[3044] = 3
+G.OWN[19434] = 3
+check(now_next()[0] == "arcane", "the GUID hidden in the fight: the sting cast before it still on (5 s left, Arcane back in 3)")
+G.OWN[3044] = 10
+G.OWN[19434] = 10
+S.now = S.now + 6
+check(now_next()[0] == "sting", "and over when its time is")
+G.HIDE_GUID = None
+lua.execute("UnitGUID = ROT_GUID")
+S.secret = False
+S.combat = False
 # The sting flies: right after your cast it isn't on the target yet, and that doesn't undo the cast
 G.TARGET_AURAS = lua.table()
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)

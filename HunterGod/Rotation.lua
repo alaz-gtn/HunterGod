@@ -42,6 +42,9 @@ end
 local db
 local place, spot, after, main, track, trackButton
 local serial = 0 -- the target, when the game won't give its GUID
+-- The target's GUID, once read since you picked it: in a fight Forever hides it, and the sting cast
+-- before the pull must still be found then (13 Dec 2026: it was asked for with 5 s of it left)
+local lastGUID
 local stingEnds = {} -- by target: when your sting runs out
 local pendingSting -- your last sting: on which target and when, until it's seen on it
 
@@ -175,7 +178,26 @@ end
 
 -- Your target: its GUID, or the one picked since the last change when the game won't say it
 local function TargetKey()
-	return Plain(UnitGUID("target")) or ("target" .. serial)
+	local guid = Plain(UnitGUID("target"))
+	if guid then
+		lastGUID = guid
+		return guid
+	end
+	return lastGUID or ("target" .. serial)
+end
+
+-- How long your sting lasts: as the debuff said last, else as its description says, else 15 s
+local function StingSeconds()
+	if db.stingSeconds then return db.stingSeconds end
+	local spell = byKey.sting and byKey.sting.spell
+	local text = spell and C_Spell.GetSpellDescription and Plain(C_Spell.GetSpellDescription(spell))
+	if type(text) == "string" then
+		for _, pattern in ipairs({ "(%d+) sec", "(%d+) seg", "(%d+) s%f[%A]" }) do
+			local n = tonumber(text:match(pattern))
+			if n and n >= 5 and n <= 60 then return n end
+		end
+	end
+	return STING_SECONDS
 end
 
 -- The kind of creature, for immunity: its number in the GUID, else its name
@@ -213,7 +235,7 @@ local function StingRead(now)
 			local ends, duration = Plain(aura.expirationTime), Plain(aura.duration)
 			if duration and duration > 0 then db.stingSeconds = duration end
 			if ends and ends > 0 then return max(ends - now, 0) end
-			return db.stingSeconds or STING_SECONDS
+			return StingSeconds()
 		end
 	end
 	return 0
@@ -398,7 +420,7 @@ local function UpdateRotation()
 	place:Show()
 	UpdateTrack()
 	local function Total(s)
-		if s.key == "sting" then return db.stingSeconds or STING_SECONDS end
+		if s.key == "sting" then return StingSeconds() end
 		return db.cd[s.key] or s.cd
 	end
 	main.icon:SetTexture(SpellIcon(first.spell))
@@ -454,7 +476,7 @@ local function Cast(spellID)
 			s.castAt = now
 			if s.key == "sting" then
 				local key = TargetKey()
-				stingEnds[key] = now + (db.stingSeconds or STING_SECONDS)
+				stingEnds[key] = now + (StingSeconds())
 				pendingSting = { target = key, kind = KindKey(), at = now }
 			end
 		end
@@ -577,6 +599,7 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		return
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		serial = serial + 1
+		lastGUID = Plain(UnitGUID("target"))
 	elseif event == "PLAYER_REGEN_ENABLED" or event == "SPELLS_CHANGED" then
 		ns.StyleRotation()
 		return
