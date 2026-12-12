@@ -27,6 +27,8 @@ local function WeaponAmmo()
 	return classID == WEAPON_CLASS and WEAPON_AMMO[subclassID] or nil
 end
 
+ns.WeaponAmmo = WeaponAmmo
+
 -- How much of the equipped ammo is in your bags: count, item ID (nil when none is equipped)
 function ns.AmmoCount()
 	local id = GetInventoryItemID("player", AMMO_SLOT)

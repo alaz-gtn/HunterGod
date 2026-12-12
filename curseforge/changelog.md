@@ -1,3 +1,8 @@
+# 1.11.0
+
+- **Raid consumables** (off by default; Ammo tab): one bar each for Flask of Natural Aggression, Elixir of Ferocity, Elixir of the Mongoose, Greater Mageblood Elixir, Lesser Mana Oil (on the main hand) and Swiftstrike Steak (Well Fed). Green with the time left, amber under 5 minutes, red when missing with how many you carry, grey when you have none. A click uses the missing one (the oil goes on the main hand), out of combat. In raids, or anywhere if you want; each one can be turned off. `/huntergod consumables` says it in the chat.
+- **Two ammo icons** (off by default; Ammo tab): the ammo in your bags your weapon shoots, with how many; a click equips it, even in a fight, and the one on has a gold frame.
+
 # 1.10.7
 
 - **Fixed**: the rotation icons greyed spells you could cast. Grey now comes only from the game's own global cooldown timer, and not in its last 0.4 s (the game already takes the next spell then).

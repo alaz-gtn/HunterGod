@@ -60,7 +60,8 @@ local defaults = {
 	-- Repair.lua: only the repair at a merchant (the reminders are for the other classes' rows)
 	repair = { enabled = false, low = 25, bags = 2, auto = false },
 	groupNeeds = { enabled = true, anywhere = false, blessing = "wisdom" },
-	lowAmmo = { enabled = true, threshold = 1000, merchant = true },
+	consumables = { enabled = false, anywhere = false, slots = {} }, -- slots: false turns one off
+	lowAmmo = { enabled = true, threshold = 1000, merchant = true, pick = false }, -- pick: two ammo icons to equip
 	-- A bar for each weapon's swing: Auto Shot, main hand, off hand
 	swing = {
 		enabled = true, ranged = true, main = true, off = true,

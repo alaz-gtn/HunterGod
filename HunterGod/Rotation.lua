@@ -495,6 +495,8 @@ ns.commands.rotation = Report
 ns.commands.rotacion = Report
 ns.commands.forgetimmune = Report
 ns.commands.olvidarinmunes = Report
+ns.commands.consumables = function() ns.ConsumablesReport() end
+ns.commands.consumibles = ns.commands.consumables
 
 -- For the tests
 function ns.RotationState()

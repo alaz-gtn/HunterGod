@@ -297,6 +297,26 @@ local L = {
 	OPT_DEAD_LABEL = "Write \"%s\" and \"%s\" instead of the number",
 	OPT_UNIT_LABEL = "Show yd or m after the number",
 	REMINDERS = "Reminders",
+	WELL_FED = "Well Fed",
+	CONSUMABLES = "Raid consumables",
+	OPT_CONSUMABLES = "Raid consumables: a bar each, the time left on the ones you have on and red on the missing ones (click: use it)",
+	OPT_CONSUMABLES_ANYWHERE = "Outside raids too",
+	CONSUMABLE_FLASK = "Flask of Natural Aggression",
+	CONSUMABLE_FEROCITY = "Elixir of Ferocity",
+	CONSUMABLE_MONGOOSE = "Elixir of the Mongoose",
+	CONSUMABLE_MAGEBLOOD = "Greater Mageblood Elixir",
+	CONSUMABLE_OIL = "Lesser Mana Oil",
+	CONSUMABLE_FOOD = "Swiftstrike Steak",
+	CONSUMABLE_CLICK = "Click: use it",
+	CONSUMABLE_CLICK_WEAPON = "Click: put it on your main hand",
+	AMMO_PICK = "Ammo to equip",
+	OPT_AMMO_PICK = "Two icons for the ammo in your bags: a click equips it, the one on has a gold frame",
+	AMMO_PICK_CLICK = "Click: equip it",
+	AMMO_PICK_ON = "Equipped",
+	CONSUMABLE_NONE = "none in bags",
+	CONSUMABLE_MISSING = "missing",
+	CONSUMABLE_IN_BAGS = "%d in your bags",
+	CONSUMABLE_ON = "on",
 	CLICK_CAST = "Click: %s",
 	OPT_FAR = "Light blue and glowing in the last 5 yards of your reach",
 	OPT_STYLE = "Style",
@@ -336,6 +356,7 @@ local L = {
 		"  /huntergod procs  - try the proc animations, and what each watches",
 		"  /huntergod rotation  - how each step of the rotation stands",
 		"  /huntergod forgetimmune  - forget the targets immune to your Serpent Sting",
+		"  /huntergod consumables  - which raid consumables you have on and which are missing",
 		"  /ammo arrows | bullets | both | weapon  - which ammo the map shows",
 		"  /ammo nearest  - waypoint to the nearest useful vendor",
 		"  /ammo trainers | stables | food | faction | minimap | continent | class | button  - toggle each option",
@@ -622,6 +643,26 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_DEAD_LABEL = "«%s» y «%s» en lugar del número"
 	L.OPT_UNIT_LABEL = "Poner yd o m detrás del número"
 	L.REMINDERS = "Avisos"
+	L.WELL_FED = "Bien alimentado"
+	L.CONSUMABLES = "Consumibles de banda"
+	L.OPT_CONSUMABLES = "Consumibles de banda: una barra cada uno, con el tiempo que le queda o en rojo si falta (clic: usarlo)"
+	L.OPT_CONSUMABLES_ANYWHERE = "También fuera de banda"
+	L.CONSUMABLE_FLASK = "Frasco de agresión natural"
+	L.CONSUMABLE_FEROCITY = "Elixir de ferocidad"
+	L.CONSUMABLE_MONGOOSE = "Elixir de la mangosta"
+	L.CONSUMABLE_MAGEBLOOD = "Elixir de sangre de mago superior"
+	L.CONSUMABLE_OIL = "Aceite de maná menor"
+	L.CONSUMABLE_FOOD = "Filete de golpe veloz"
+	L.CONSUMABLE_CLICK = "Clic: usarlo"
+	L.CONSUMABLE_CLICK_WEAPON = "Clic: ponerlo en el arma de mano"
+	L.AMMO_PICK = "Munición para equipar"
+	L.OPT_AMMO_PICK = "Dos iconos de la munición de tus bolsas: un clic la equipa, la puesta lleva marco dorado"
+	L.AMMO_PICK_CLICK = "Clic: equiparla"
+	L.AMMO_PICK_ON = "Equipada"
+	L.CONSUMABLE_NONE = "no tienes"
+	L.CONSUMABLE_MISSING = "falta"
+	L.CONSUMABLE_IN_BAGS = "%d en las bolsas"
+	L.CONSUMABLE_ON = "puesto"
 	L.CLICK_CAST = "Clic: %s"
 	L.OPT_FAR = "Azul claro y con brillo en las últimas 5 yardas de tu alcance"
 	L.OPT_STYLE = "Estilo"
@@ -661,6 +702,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /huntergod procs  - probar las animaciones de los procs y ver qué vigila cada una",
 		"  /huntergod rotacion  - cómo está cada paso de la rotación",
 		"  /huntergod olvidarinmunes  - olvidar los objetivos inmunes a tu Picadura de serpiente",
+		"  /huntergod consumibles  - qué consumibles de banda llevas puestos y cuáles te faltan",
 		"  /municion flechas | balas | ambas | arma  - qué munición marca el mapa",
 		"  /municion cerca  - ruta al vendedor útil más cercano",
 		"  /municion instructores | establos | comida | faccion | minimapa | continente | clase | boton  - activar o quitar cada opción",

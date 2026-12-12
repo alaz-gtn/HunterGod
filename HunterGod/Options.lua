@@ -785,12 +785,24 @@ local function Build()
 	y = Check(page, y, L.OPT_AMMO_ON, function() return ammo.enabled end, function(v) ammo.enabled = v ns.UpdateAmmo() end)
 	y = Slider(page, y, L.OPT_THRESHOLD, 100, 4000, 100, function() return ammo.threshold end, function(v) ammo.threshold = v ns.UpdateAmmo() end)
 	y = Check(page, y, L.OPT_MERCHANT, function() return ammo.merchant end, function(v) ammo.merchant = v end)
+	y = Check(page, y, L.OPT_AMMO_PICK, function() return ammo.pick end, function(v) ammo.pick = v ns.UpdateAmmoPick() end,
+		"Interface\\Icons\\INV_Ammo_Arrow_02")
 	y = Check(page, y, ns.REPAIR_TEXT.OPT_AUTO, function() return db.repair.auto end, function(v) db.repair.auto = v end,
 		"Interface\\Icons\\INV_Misc_Coin_02")
 	y = Check(page, y, ns.GROUP_NEEDS_TEXT.OPT, function() return db.groupNeeds.enabled end,
 		function(v) db.groupNeeds.enabled = v ns.UpdateGroupNeeds() end)
 	y = Check(page, y, ns.GROUP_NEEDS_TEXT.OPT_ANYWHERE, function() return db.groupNeeds.anywhere end,
 		function(v) db.groupNeeds.anywhere = v ns.UpdateGroupNeeds() end)
+	y = Section(page, y, L.CONSUMABLES)
+	local cons = db.consumables
+	y = Check(page, y, L.OPT_CONSUMABLES, function() return cons.enabled end,
+		function(v) cons.enabled = v ns.UpdateConsumables() end, "Interface\\Icons\\INV_Potion_62")
+	y = Check(page, y, L.OPT_CONSUMABLES_ANYWHERE, function() return cons.anywhere end,
+		function(v) cons.anywhere = v ns.UpdateConsumables() end)
+	for _, s in ipairs(ns.CONSUMABLE_SLOTS) do
+		y = Check(page, y, ns.ConsumableName(s), function() return cons.slots[s.key] ~= false end,
+			function(v) cons.slots[s.key] = v ns.UpdateConsumables() end, ns.ConsumableIcon(s))
+	end
 	Done(page, y)
 
 	-- Pet

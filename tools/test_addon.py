@@ -3142,6 +3142,97 @@ check(shown() == [], "alone: nothing")
 S.RestoreNeeds()
 ns.UpdateGroupNeeds()
 
+# Raid consumables: a bar each, the time left or red when missing, a click uses it from the bags
+lua.execute("""
+CONS_SAVED = { raid = IsInRaid, count = C_Item.GetItemCount, auras = G.auras, times = G.auraTimes, ids = G.auraIDs,
+  enchant = GetWeaponEnchantInfo, now = G.now }
+COUNTS = {}
+C_Item.GetItemCount = function(id) return COUNTS[id] or 0 end
+IsInRaid = function() return INRAID end
+GetWeaponEnchantInfo = function() if OIL then return true, OIL * 1000 end return false end
+G.now = G.now or 1000
+""")
+cons = db.consumables
+check(cons.enabled == False, "raid consumables: off until you want them")
+cons.enabled = True
+G.COUNTS[274274] = 2
+G.COUNTS[20747] = 3
+S.auras = lua.table("Elixir of the Mongoose", "Well Fed")
+S.auraTimes = lua.table_from({"Elixir of the Mongoose": lua.table(S.now + 600, 1800), "Well Fed": lua.table(S.now + 100, 900)})
+S.auraIDs = lua.table_from({"Elixir of the Mongoose": 17538})
+S.secret = None
+panel = G.NAMED["HunterGodConsumables"]
+G.Fire("UNIT_AURA", "player")
+check(not panel.shown, "out of a raid: nothing")
+G.INRAID = True
+G.Fire("UNIT_AURA", "player")
+check(panel.shown, "in a raid: the bars")
+c = [G.NAMED["HunterGodConsumableClick%d" % i] for i in range(1, 7)]
+check(c[0].itemID == 274274 and c[0].attrs["item1"] == "item:274274", "no flask on, two in the bags: a click drinks one")
+check(c[1].itemID is None, "no Ferocity in the bags: nothing to click")
+check(c[2].itemID is None, "Mongoose on for 10 minutes: nothing to click")
+check(c[4].itemID == 20747 and c[4].attrs["target-slot1"] == 16, "no oil on the weapon: a click puts it on the main hand")
+check(c[5].itemID is None, "Well Fed, under 5 minutes left, but no steak in the bags: nothing to click")
+G.OIL = 1500
+ns.UpdateConsumables()
+check(c[4].itemID is None, "oil on: nothing to click")
+printed.clear()
+G.SlashCmdList.HUNTERGOD("consumables")
+out = " ".join(printed)
+check(L.CONSUMABLE_FLASK in out and L.CONSUMABLE_MISSING in out and "10m" in out and "25m" in out, f"the report: {out}")
+G.Fire("PLAYER_REGEN_DISABLED")
+check(not any(b.shown for b in c), "in a fight: no click left")
+S.secret = True
+S.auras = lua.table()
+G.Fire("UNIT_AURA", "player")
+check(c[2].itemID is None and panel.shown, "auras hidden in the fight: the times run on from the last look")
+S.secret = None
+G.Fire("PLAYER_REGEN_ENABLED")
+cons.slots.food = False
+ns.UpdateConsumables()
+check(c[0].shown and not c[5].shown, "the steak turned off: its bar goes")
+cons.anywhere = True
+G.INRAID = None
+ns.UpdateConsumables()
+check(panel.shown, "outside raids too, if you want")
+cons.enabled = False
+ns.UpdateConsumables()
+check(not panel.shown and not any(b.shown for b in c), "turned off: nothing")
+lua.execute("""
+IsInRaid, C_Item.GetItemCount, GetWeaponEnchantInfo = CONS_SAVED.raid, CONS_SAVED.count, CONS_SAVED.enchant
+G.auras, G.auraTimes, G.auraIDs = CONS_SAVED.auras, CONS_SAVED.times, CONS_SAVED.ids
+""")
+
+# Two ammo icons: a click equips one, the one on has a gold frame
+lua.execute("""
+PICK_SAVED = { count = C_Item.GetItemCount, ranged = G.ranged, ammo = G.ammoID, bags = G.bags }
+C_Item.GetItemCount = function(id) for _, it in ipairs(G.bags[0] or {}) do if it[1] == id then return it[2] end end return 0 end
+G.ranged, G.ammoID = 2504, 2515
+G.bags = { [0] = { { 2515, 200 }, { 3030, 400 }, { 2512, 50 }, { 159, 5 } } }
+""")
+pick = G.NAMED["HunterGodAmmoPick"]
+G.Fire("BAG_UPDATE_DELAYED")
+check(not pick.shown, "ammo icons: off until you want them")
+db.lowAmmo.pick = True
+G.Fire("BAG_UPDATE_DELAYED")
+p1, p2, p3 = G.NAMED["HunterGodAmmoPick1"], G.NAMED["HunterGodAmmoPick2"], G.NAMED["HunterGodAmmoPick3"]
+check(pick.shown and p1.shown and p2.shown and p3 is None, "two icons, no more")
+check(p1.itemID == 2515 and p2.itemID == 3030 and p1.attrs["item1"] == "item:2515" and p2.attrs["item1"] == "item:3030",
+      f"the one on first, then the most: {p1.itemID}, {p2.itemID}")
+check(p1.attrs["type1"] == "item" and p1.count.text == 200 and p2.count.text == 400, "a click uses it (equips it); the counts under them")
+S.ammoID = 3030
+G.Fire("PLAYER_REGEN_DISABLED")
+G.Fire("UNIT_INVENTORY_CHANGED", "player")
+check(p1.itemID == 2515 and p1.shown and p2.shown, "in a fight: the two stay put, still clickable")
+G.Fire("PLAYER_REGEN_ENABLED")
+check(p1.itemID == 3030, "after it: the one on moves first")
+db.lowAmmo.pick = False
+G.Fire("BAG_UPDATE_DELAYED")
+check(not pick.shown, "turned off: gone")
+lua.execute("""
+C_Item.GetItemCount, G.ranged, G.ammoID, G.bags = PICK_SAVED.count, PICK_SAVED.ranged, PICK_SAVED.ammo, PICK_SAVED.bags
+""")
+
 check(not blocked, f"nothing secure touched in a fight (the game blocks it): {blocked}")
 leaks = sorted(set(G.LEAKS.values()))
 check(not leaks, f"no globals left behind: {leaks}")
