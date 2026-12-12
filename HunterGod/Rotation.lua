@@ -3,9 +3,10 @@ local L = ns.L
 
 -- The rotation, as the mage's (asked for on 10 Dec 2026): one icon with the shot to fire now, and
 -- beside it, half its size, the one after. By priority:
--- 1. Serpent Sting, when your target hasn't got yours and isn't immune to it
+-- 1. Arcane Shot, whenever it's ready
 -- 2. Aimed Shot, whenever it's ready
--- 3. Arcane Shot, whenever it's ready
+-- 3. Serpent Sting, when your target hasn't got yours and isn't immune to it
+-- (the user's order since 13 Dec 2026: Arcane always first, Aimed as soon as it's back)
 -- Auto Shot fills the rest on its own. When none of them is ready the icon shows the one back first.
 -- The icon sweeps the global cooldown, the next one its own wait (its cooldown, or the global one).
 -- In a fight Forever hides your target's debuffs from addons: the sting is followed from your casts
@@ -27,9 +28,9 @@ local STING_FLIGHT = 3
 local SWIPE_ALPHA = 0.8 -- the sweep's darkness
 
 local STEPS = {
-	{ key = "sting", ids = { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 } }, -- Serpent Sting
-	{ key = "aimed", ids = { 19434, 20900, 20901, 20902, 20903, 20904 }, cd = 6 }, -- Aimed Shot
 	{ key = "arcane", ids = { 3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287 }, cd = 6 }, -- Arcane Shot
+	{ key = "aimed", ids = { 19434, 20900, 20901, 20902, 20903, 20904 }, cd = 6 }, -- Aimed Shot
+	{ key = "sting", ids = { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 } }, -- Serpent Sting
 }
 ns.ROTATION_STEPS = STEPS
 local byKey = {}
@@ -195,7 +196,7 @@ end
 local function MarkImmune(kind)
 	if not kind or db.immune[kind] then return end
 	db.immune[kind] = true
-	ns.Print(format(L.ROTATION_IMMUNE, SpellName(byKey.sting.spell or STEPS[1].ids[1]) or "Serpent Sting"))
+	ns.Print(format(L.ROTATION_IMMUNE, SpellName(byKey.sting.spell or byKey.sting.ids[1]) or "Serpent Sting"))
 end
 
 -- Your sting on the target, read from its debuffs: seconds left, 0 if it hasn't got it, nil in a fight

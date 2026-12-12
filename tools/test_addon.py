@@ -2717,7 +2717,7 @@ def now_next():
 
 
 after = rot.after
-check(now_next() == ("sting", "aimed") and rot.place.shown and after.shown, "no sting on the target: Serpent Sting, then Aimed Shot")
+check(now_next() == ("arcane", "aimed") and rot.place.shown and after.shown, "everything ready: Arcane Shot first, then Aimed Shot (13 Dec)")
 check(G.rawequal(after.parent, rot.place) and after.point[1] == "LEFT" and after.point[3] == "RIGHT"
       and after.width == db.rotation.size // 2, "the next one: to its right, half its size")
 # Your target's tracking, to its left
@@ -2763,9 +2763,9 @@ check(not track.shown, "it can be turned off")
 db.rotation.track = True
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 G.TARGET_AURAS = lua.table(lua.table(name="Serpent Sting", expirationTime=S.now + 15, duration=15))
-check(now_next() == ("aimed", "arcane"), "the sting on: Aimed Shot, then Arcane Shot")
-G.OWN[19434] = 6
-check(now_next() == ("arcane", "aimed") and G.SWEEPS.next == 6, "Aimed Shot cooling: Arcane Shot, then Aimed Shot, its wait swept")
+check(now_next() == ("arcane", "aimed"), "the sting on: Arcane Shot, then Aimed Shot")
+G.OWN[3044] = 6
+check(now_next() == ("aimed", "arcane") and G.SWEEPS.next == 6, "Arcane Shot cooling: Aimed Shot, then Arcane Shot, its wait swept")
 check(rot.after.square.icon.desat is True and not rot.main.icon.desat, "the next one in grey while it cools down, the icon in colour")
 G.OWN[3044] = 2
 G.OWN[19434] = 4
@@ -2774,15 +2774,18 @@ check(rot.main.icon.desat is True, "none ready: the icon in grey")
 G.OWN[3044] = None
 G.OWN[19434] = None
 G.GCD_ON = True
-check(now_next() == ("aimed", "arcane") and G.SWEEPS.main == 1.5, "the global cooldown doesn't hide Aimed Shot: the icon sweeps it")
+check(now_next() == ("arcane", "aimed") and G.SWEEPS.main == 1.5, "the global cooldown doesn't hide Arcane Shot: the icon sweeps it")
 G.GCD_ON = False
-G.USABLE[19434] = False
-check(now_next()[0] == "arcane", "no mana for Aimed Shot: left out")
-G.USABLE[19434] = None
+G.USABLE[3044] = False
+check(now_next()[0] == "aimed", "Arcane Shot not usable: left out")
+G.USABLE[3044] = None
+# The sting comes after both shots: with them cooling, it's what's asked for when missing
+G.OWN[3044] = 10
+G.OWN[19434] = 10
 # In a fight the debuffs are secret: the sting followed from the cast
 S.secret = True
 S.combat = True
-check(now_next()[0] == "aimed", "in a fight: the sting still on, from your cast")
+check(now_next()[0] == "arcane", "in a fight: the sting still on, from your cast")
 S.now = S.now + 16
 check(now_next()[0] == "sting", "its time over: Serpent Sting again")
 S.secret = False
@@ -2791,11 +2794,11 @@ S.combat = False
 G.TARGET_AURAS = lua.table()
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 S.now = S.now + 0.6
-check(now_next()[0] == "aimed" and not db.rotation.immune["npc1234"], "the sting in the air: counted, and nobody immune")
+check(now_next()[0] == "arcane" and not db.rotation.immune["npc1234"], "the sting in the air: counted, and nobody immune")
 S.secret = True
 S.combat = True
 S.now = S.now + 1
-check(now_next()[0] == "aimed", "it lands and the fight hides the debuff: still counted (13 Dec: it asked for it again)")
+check(now_next()[0] == "arcane", "it lands and the fight hides the debuff: still counted (13 Dec: it asked for it again)")
 S.secret = False
 S.combat = False
 S.now = S.now + 16
@@ -2807,9 +2810,9 @@ check(now_next()[0] == "sting" and not db.rotation.immune["npc1234"], "not on it
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 G.Fire("UNIT_COMBAT", "target", "IMMUNE")
 now_next()
-check(db.rotation.immune["npc1234"] and ns.rotationNow == "aimed", "the game says immune: that kind is left out")
+check(db.rotation.immune["npc1234"] and ns.rotationNow == "arcane", "the game says immune: that kind is left out")
 G.Fire("PLAYER_TARGET_CHANGED")
-check(now_next()[0] == "aimed", "the same kind again: no sting")
+check(now_next()[0] == "arcane", "the same kind again: no sting")
 G.SlashCmdList.HUNTERGOD("rotation")
 G.SlashCmdList.HUNTERGOD("forgetimmune")
 check(now_next()[0] == "sting" and not db.rotation.immune["npc1234"], "forgotten: Serpent Sting again")
@@ -2843,8 +2846,10 @@ now_next()
 check(not after.shown, "the next one can be turned off")
 db.rotation.next = True
 db.rotation.steps.sting = False
-check(now_next()[0] == "aimed", "a step turned off: left out")
+check(now_next()[0] == "arcane", "a step turned off: left out")
 db.rotation.steps.sting = True
+G.OWN[3044] = None
+G.OWN[19434] = None
 ns.SetUnlocked(True)
 check(rot.place.shown and after.shown, "unlocked: shown, to drag")
 ns.SetUnlocked(False)

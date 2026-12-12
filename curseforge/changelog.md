@@ -1,3 +1,7 @@
+# 1.11.4
+
+- **Rotation order**: Arcane Shot first, Aimed Shot as soon as it's back, and Serpent Sting after them, when your target hasn't got it.
+
 # 1.11.3
 
 - The raid consumables take MageGod's look: dark bars as long as the longest, a green stripe on the left, the icon in a thin green frame and narrow letters. The time left in green (amber under 5 minutes), "missing · 40" in red, none in grey.
