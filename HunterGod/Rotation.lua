@@ -9,9 +9,9 @@ local L = ns.L
 -- Auto Shot fills the rest on its own. When none of them is ready the icon shows the one back first.
 -- The icon sweeps the global cooldown, the next one its own wait (its cooldown, or the global one).
 -- In a fight Forever hides your target's debuffs from addons: the sting is followed from your casts
--- (out of combat it's read from the debuff). An immune target is learned when the game says so
--- (the "Immune" on the target), or when out of combat your sting doesn't stay on it; that kind of
--- creature is then left without it. Never the combat log: Forever keeps it from addons, and asking
+-- (out of combat it's read from the debuff, once your shot has had time to land). An immune target
+-- is learned when the game says so (the "Immune" on the target); that kind of creature is then left
+-- without it. Never the combat log: Forever keeps it from addons, and asking
 -- for it gets the addon blocked (1.10.0 did). Off until you turn it on
 local DEFAULT_POINT = { "CENTER", "CENTER", 0, -270 }
 local TICK = 0.1
@@ -20,6 +20,10 @@ local GCD = 1.5
 local GCD_SPELL = 61304 -- the global cooldown, as a spell
 local STING_SECONDS = 15
 local IMMUNE_WINDOW = 1.5 -- an "immune" this soon after your sting is its
+-- The sting is a shot that flies: for this long after you fire it, the target not showing it yet
+-- doesn't undo your cast (13 Dec 2026: read too soon, it wiped the cast, the fight then hid the
+-- debuff, and the icon asked for the sting until you cast it again)
+local STING_FLIGHT = 3
 local SWIPE_ALPHA = 0.8 -- the sweep's darkness
 
 local STEPS = {
@@ -218,20 +222,22 @@ end
 local function StingWait(now)
 	local key = TargetKey()
 	local read = StingRead(now)
+	local flying = false
 	if pendingSting and pendingSting.target == key then
 		local since = now - pendingSting.at
 		if read and read > 0 then
 			-- It took: whatever was learned of this kind was wrong
 			if pendingSting.kind then db.immune[pendingSting.kind] = nil end
 			pendingSting = nil
-		elseif read == 0 and since > 0.4 and since < IMMUNE_WINDOW then
-			MarkImmune(pendingSting.kind)
+		elseif since >= STING_FLIGHT then
+			-- Still not on it out of combat after the flight: it didn't take (missed, or resisted)
 			pendingSting = nil
-		elseif since >= IMMUNE_WINDOW then
-			pendingSting = nil
+		else
+			flying = true
 		end
 	end
-	if read then
+	-- Not showing yet while your shot flies: your cast counts. Immunity is the game's "Immune"
+	if read and not (read == 0 and flying) then
 		stingEnds[key] = read > 0 and now + read or nil
 		return read
 	end

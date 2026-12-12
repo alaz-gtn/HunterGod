@@ -289,7 +289,7 @@ end
 -- Saved settings that need more than filling in. 2: 1.5.0 drew the procs at 60% and 85/35%
 -- strength; left as they were, they take the smaller, fainter look. 3: 1.10.0 brought the rotation
 -- on; it's off until you turn it on
-local SETTINGS_VERSION = 3
+local SETTINGS_VERSION = 4
 function ns.MigrateSettings(saved, fresh)
 	if not fresh and (saved.version or 1) < 2 and type(saved.procs) == "table" then
 		local procs, new = saved.procs, defaults.procs
@@ -299,6 +299,10 @@ function ns.MigrateSettings(saved, fresh)
 	end
 	if not fresh and (saved.version or 1) < 3 and type(saved.rotation) == "table" then
 		saved.rotation.enabled = false
+	end
+	-- Up to 1.11.1 a sting still in the air could make a creature "immune": what was learned goes
+	if not fresh and (saved.version or 1) < 4 and type(saved.rotation) == "table" and type(saved.rotation.immune) == "table" then
+		wipe(saved.rotation.immune)
 	end
 	saved.version = SETTINGS_VERSION
 end

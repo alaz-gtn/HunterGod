@@ -1,3 +1,8 @@
+# 1.11.2
+
+- **Rotation: Serpent Sting stayed asked for after you cast it.** The sting is a shot that flies: read right after the cast, out of combat, the target didn't have it yet, that wiped your cast, and once the fight hid the debuff the icon kept asking for it until you cast it again. Now your cast counts while the shot is in the air.
+- For the same reason a creature could be taken for immune to the sting. Immunity is now learned only from the game's "Immune", and what was learned before is forgotten once.
+
 # 1.11.1
 
 - The ammo icons didn't show after a reload or a login until something changed in your bags: now they do.

@@ -2531,14 +2531,17 @@ for saved, fresh, want in ((dict(size=60, alpha=85, calm=35), False, (40, 60, 20
     old = lua.table(procs=lua.table(size=saved["size"], alpha=saved["alpha"], calm=saved["calm"]), version=saved.get("v"))
     ns.MigrateSettings(old, fresh)
     got = (old.procs.size, old.procs.alpha, old.procs.calm)
-    check(got == want and old.version == 3, f"settings from 1.5.0 {saved}: what was left as it came gets smaller and fainter {got}")
+    check(got == want and old.version == 4, f"settings from 1.5.0 {saved}: what was left as it came gets smaller and fainter {got}")
 fresh_db = lua.table()
 ns.MigrateSettings(fresh_db, True)
-check(fresh_db.version == 3, "new settings start at the current version")
+check(fresh_db.version == 4, "new settings start at the current version")
 # 1.10.0 brought the rotation on: off for those who had it so
 old = lua.table(rotation=lua.table(enabled=True), version=2)
 ns.MigrateSettings(old, False)
-check(old.rotation.enabled is False and old.version == 3, "settings from 1.10.0: the rotation turned off")
+check(old.rotation.enabled is False and old.version == 4, "settings from 1.10.0: the rotation turned off")
+old = lua.eval("{ version = 3, rotation = { enabled = true, immune = { npc99 = true } } }")
+ns.MigrateSettings(old, False)
+check(old.rotation.immune.npc99 is None and old.rotation.enabled is True, "settings from 1.11.1: the immunes learned too soon forgotten, the rest kept")
 old = lua.table(rotation=lua.table(enabled=True), version=3)
 ns.MigrateSettings(old, False)
 check(old.rotation.enabled is True, "turned on afterwards: it stays on")
@@ -2784,12 +2787,27 @@ S.now = S.now + 16
 check(now_next()[0] == "sting", "its time over: Serpent Sting again")
 S.secret = False
 S.combat = False
-# An immune target: the sting cast, and not on it
+# The sting flies: right after your cast it isn't on the target yet, and that doesn't undo the cast
 G.TARGET_AURAS = lua.table()
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 S.now = S.now + 0.6
+check(now_next()[0] == "aimed" and not db.rotation.immune["npc1234"], "the sting in the air: counted, and nobody immune")
+S.secret = True
+S.combat = True
+S.now = S.now + 1
+check(now_next()[0] == "aimed", "it lands and the fight hides the debuff: still counted (13 Dec: it asked for it again)")
+S.secret = False
+S.combat = False
+S.now = S.now + 16
+# Out of combat and still not on it after the flight: it didn't take, Serpent Sting again
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
+S.now = S.now + 3.5
+check(now_next()[0] == "sting" and not db.rotation.immune["npc1234"], "not on it after the flight: again, not immune")
+# An immune target: the game says "Immune" right after your sting
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
+G.Fire("UNIT_COMBAT", "target", "IMMUNE")
 now_next()
-check(db.rotation.immune["npc1234"] and ns.rotationNow == "aimed", "the sting didn't stay: that kind is immune, left out")
+check(db.rotation.immune["npc1234"] and ns.rotationNow == "aimed", "the game says immune: that kind is left out")
 G.Fire("PLAYER_TARGET_CHANGED")
 check(now_next()[0] == "aimed", "the same kind again: no sting")
 G.SlashCmdList.HUNTERGOD("rotation")
