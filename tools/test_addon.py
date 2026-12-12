@@ -3229,6 +3229,12 @@ check(p1.itemID == 3030, "after it: the one on moves first")
 db.lowAmmo.pick = False
 G.Fire("BAG_UPDATE_DELAYED")
 check(not pick.shown, "turned off: gone")
+db.lowAmmo.pick = True
+S.ammoID = 2515
+G.Fire("PLAYER_ENTERING_WORLD")
+check(pick.shown and p1.itemID == 2515, "after a reload, with nothing else happening: there")
+db.lowAmmo.pick = False
+G.Fire("PLAYER_ENTERING_WORLD")
 lua.execute("""
 C_Item.GetItemCount, G.ranged, G.ammoID, G.bags = PICK_SAVED.count, PICK_SAVED.ranged, PICK_SAVED.ammo, PICK_SAVED.bags
 """)

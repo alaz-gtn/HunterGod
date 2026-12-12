@@ -137,6 +137,9 @@ events:SetScript("OnEvent", function(self, event)
 		self:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
 		self:RegisterEvent("PLAYER_REGEN_DISABLED")
 		self:RegisterEvent("PLAYER_REGEN_ENABLED")
+		self:RegisterEvent("PLAYER_ENTERING_WORLD")
+		-- Right after a reload the bags may not be read yet: again a moment later
+		C_Timer.After(2, ns.UpdateAmmoPick)
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		fighting = true
 		return

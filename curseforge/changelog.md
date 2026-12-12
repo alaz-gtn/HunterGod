@@ -1,3 +1,7 @@
+# 1.11.1
+
+- The ammo icons didn't show after a reload or a login until something changed in your bags: now they do.
+
 # 1.11.0
 
 - **Raid consumables** (off by default; Ammo tab): one bar each for Flask of Natural Aggression, Elixir of Ferocity, Elixir of the Mongoose, Greater Mageblood Elixir, Lesser Mana Oil (on the main hand) and Swiftstrike Steak (Well Fed). Green with the time left, amber under 5 minutes, red when missing with how many you carry, grey when you have none. A click uses the missing one (the oil goes on the main hand), out of combat. In raids, or anywhere if you want; each one can be turned off. `/huntergod consumables` says it in the chat.
