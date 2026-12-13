@@ -1,3 +1,8 @@
+# 1.11.6
+
+- **Rotation, after the raid guide**: Hunter's Mark before the fight (only out of combat, when your target hasn't got yours), then Sniper Shot (Forever's talent, when you have it), Aimed Shot and Arcane Shot.
+- **Serpent Sting apart**: its own icon to the left of the big one while your target hasn't got it (and isn't immune), so you decide whether the mob lives long enough; the rotation shows the rest. The tracking icon moves one place further left.
+
 # 1.11.5
 
 - **Rotation: Serpent Sting asked for while it was still on.** In a fight Forever hides your target's identity, so a sting cast before the pull was looked for under another name and not found. Now the target keeps the name it had when you picked it. The sting's length is also read from its description until the debuff says it.

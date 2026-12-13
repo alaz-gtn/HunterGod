@@ -2,11 +2,13 @@ local _, ns = ...
 local L = ns.L
 
 -- The rotation, as the mage's (asked for on 10 Dec 2026): one icon with the shot to fire now, and
--- beside it, half its size, the one after. By priority:
--- 1. Arcane Shot, whenever it's ready
--- 2. Aimed Shot, whenever it's ready
--- 3. Serpent Sting, when your target hasn't got yours and isn't immune to it
--- (the user's order since 13 Dec 2026: Arcane always first, Aimed as soon as it's back)
+-- beside it, half its size, the one after. By priority (the user's raid guide, 13 Dec 2026):
+-- 1. Hunter's Mark, before the fight only, when your target hasn't got yours
+-- 2. Sniper Shot (Forever's talent), whenever it's ready
+-- 3. Aimed Shot, whenever it's ready
+-- 4. Arcane Shot, whenever it's ready
+-- Serpent Sting apart, its own icon to the left of the big one, when your target hasn't got yours and
+-- isn't immune to it: some don't live long enough for it, and it's the user's call then (13 Dec 2026)
 -- Auto Shot fills the rest on its own. When none of them is ready the icon shows the one back first.
 -- The icon sweeps the global cooldown, the next one its own wait (its cooldown, or the global one).
 -- In a fight Forever hides your target's debuffs from addons: the sting is followed from your casts
@@ -27,10 +29,13 @@ local IMMUNE_WINDOW = 1.5 -- an "immune" this soon after your sting is its
 local STING_FLIGHT = 3
 local SWIPE_ALPHA = 0.8 -- the sweep's darkness
 
+local MARK_LAND = 2 -- after you cast the Mark, this long before its absence on the target counts
 local STEPS = {
-	{ key = "arcane", ids = { 3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287 }, cd = 6 }, -- Arcane Shot
+	{ key = "mark", ids = { 1130, 14323, 14324, 14325 } }, -- Hunter's Mark, before the fight
+	{ key = "sniper", ids = { 1310687, 1310785, 1310786 }, cd = 10 }, -- Sniper Shot (Forever's talent)
 	{ key = "aimed", ids = { 19434, 20900, 20901, 20902, 20903, 20904 }, cd = 6 }, -- Aimed Shot
-	{ key = "sting", ids = { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 } }, -- Serpent Sting
+	{ key = "arcane", ids = { 3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287 }, cd = 6 }, -- Arcane Shot
+	{ key = "sting", ids = { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 }, aside = true }, -- Serpent Sting
 }
 ns.ROTATION_STEPS = STEPS
 local byKey = {}
@@ -40,7 +45,7 @@ for i, s in ipairs(STEPS) do
 end
 
 local db
-local place, spot, after, main, track, trackButton
+local place, spot, after, main, track, trackButton, sting
 local serial = 0 -- the target, when the game won't give its GUID
 -- The target's GUID, once read since you picked it: in a fight Forever hides it, and the sting cast
 -- before the pull must still be found then (13 Dec 2026: it was asked for with 5 s of it left)
@@ -221,11 +226,12 @@ local function MarkImmune(kind)
 	ns.Print(format(L.ROTATION_IMMUNE, SpellName(byKey.sting.spell or byKey.sting.ids[1]) or "Serpent Sting"))
 end
 
--- Your sting on the target, read from its debuffs: seconds left, 0 if it hasn't got it, nil in a fight
-local function StingRead(now)
+-- A debuff of yours on the target: seconds left (math.huge if it doesn't say), 0 if it hasn't got
+-- it, nil in a fight (the game hides it). The second value: how long it lasts
+local function DebuffRead(spell, now)
 	if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then return end
 	if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return end
-	local name = SpellName(byKey.sting.spell)
+	local name = spell and SpellName(spell)
 	if not name then return end
 	for i = 1, 40 do
 		local aura = C_UnitAuras.GetAuraDataByIndex("target", i, "HARMFUL|PLAYER")
@@ -233,12 +239,27 @@ local function StingRead(now)
 		if ns.IsSecret(aura) then return end
 		if Plain(aura.name) == name then
 			local ends, duration = Plain(aura.expirationTime), Plain(aura.duration)
-			if duration and duration > 0 then db.stingSeconds = duration end
-			if ends and ends > 0 then return max(ends - now, 0) end
-			return StingSeconds()
+			if ends and ends > 0 then return max(ends - now, 0), duration end
+			return math.huge, duration
 		end
 	end
 	return 0
+end
+
+-- Your sting on the target, read from its debuffs: seconds left, 0 if it hasn't got it, nil in a fight
+local function StingRead(now)
+	local left, duration = DebuffRead(byKey.sting.spell, now)
+	if duration and duration > 0 then db.stingSeconds = duration end
+	if left == math.huge then return StingSeconds() end
+	return left
+end
+
+-- Hunter's Mark wanted: out of a fight only, with your target plainly without yours (not just cast)
+local function MarkWanted(now)
+	if InCombatLockdown() then return false end
+	local s = byKey.mark
+	if s.castAt and now - s.castAt < MARK_LAND then return false end
+	return DebuffRead(s.spell, now) == 0
 end
 
 -- Seconds until the sting is wanted again (0: now)
@@ -389,22 +410,26 @@ local function UpdateRotation()
 		place:Show()
 		after:SetShown(db.next and true or false)
 		track:SetShown(db.track and true or false)
+		sting:SetShown(db.steps.sting ~= false)
 		return
 	end
 	spot:Hide()
 	local show = Wanted()
 	if not show then
 		place:Hide()
-		ns.rotationNow, ns.rotationNext = nil, nil
+		ns.rotationNow, ns.rotationNext, ns.rotationSting = nil, nil, nil
 		return
 	end
 	local now = GetTime()
 	local waits = {}
+	local stingWait
 	for _, s in ipairs(STEPS) do
 		if s.spell and db.steps[s.key] ~= false and Usable(s.spell) then
 			if s.key == "sting" then
 				local wait = StingWait(now)
-				if not Immune() then waits.sting = wait end
+				if not Immune() then stingWait = wait end
+			elseif s.key == "mark" then
+				if MarkWanted(now) then waits.mark = 0 end
 			else
 				waits[s.key] = Wait(s, now)
 			end
@@ -414,18 +439,32 @@ local function UpdateRotation()
 	ns.rotationNow = first and first.key or nil
 	if not first then
 		place:Hide()
-		ns.rotationNext = nil
+		ns.rotationNext, ns.rotationSting = nil, nil
 		return
 	end
 	place:Show()
 	UpdateTrack()
+	local left = GlobalLeft(now)
+	-- Apart, to its left: Serpent Sting while your target hasn't got it
+	local stingStep = byKey.sting
+	local stingUp = stingWait ~= nil and stingWait <= 0.05
+	ns.rotationSting = stingUp or nil
+	if stingUp then
+		sting.square.icon:SetTexture(SpellIcon(stingStep.spell))
+		sting.square.icon:SetDesaturated(left ~= nil and left > QUEUE)
+		ns.rotationStingTint = Tint(sting.square.icon, stingStep.spell)
+		Sweep(sting.square, stingStep, 0, StingSeconds(), now)
+		sting:Show()
+	else
+		ns.rotationStingTint = nil
+		sting:Hide()
+	end
 	local function Total(s)
-		if s.key == "sting" then return StingSeconds() end
+		if s.key == "mark" then return 300 end -- once on, not again this pull
 		return db.cd[s.key] or s.cd
 	end
 	main.icon:SetTexture(SpellIcon(first.spell))
 	-- In grey while it has to wait: none ready, or the global cooldown running
-	local left = GlobalLeft(now)
 	main.icon:SetDesaturated(waits[first.key] > QUEUE or (left ~= nil and left > QUEUE))
 	ns.rotationTint = Tint(main.icon, first.spell)
 	Sweep(main, first, waits[first.key], Total(first), now)
@@ -461,6 +500,7 @@ function ns.StyleRotation()
 	place:SetSize(db.size, db.size)
 	local half = floor(db.size / 2 + 0.5)
 	after:SetSize(half, half)
+	sting:SetSize(half, half)
 	track:SetSize(half, half)
 	ns.PlaceFrame(place)
 	for _, s in ipairs(STEPS) do s.spell = Resolve(s.ids) end
@@ -507,6 +547,8 @@ local function Report(word)
 			state = L.ROTATION_OFF
 		elseif not s.spell then
 			state = L.ROTATION_UNKNOWN
+		elseif s.aside then
+			state = ns.rotationSting and L.ROTATION_STING_NOW or L.ROTATION_WAITING
 		elseif s.key == ns.rotationNow then
 			state = L.ROTATION_NOW
 		elseif s.key == ns.rotationNext then
@@ -529,7 +571,8 @@ ns.commands.consumibles = ns.commands.consumables
 
 -- For the tests
 function ns.RotationState()
-	return { place = place, after = after, main = main, track = track, button = trackButton, steps = STEPS, stingEnds = stingEnds }
+	return { place = place, after = after, main = main, track = track, button = trackButton, steps = STEPS, stingEnds = stingEnds,
+		sting = sting }
 end
 
 local events = CreateFrame("Frame")
@@ -546,18 +589,26 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		spot = CreateFrame("Frame", nil, place)
 		spot:SetAllPoints(place)
 		local sample = Square(spot, false)
-		sample.icon:SetTexture(SpellIcon(STEPS[1].ids[1]))
+		sample.icon:SetTexture(SpellIcon(byKey.aimed.ids[1]))
 		spot:Hide()
 		-- The next one: half its size, to its right
 		after = CreateFrame("Frame", "HunterGodRotationNext", place)
 		after:SetPoint("LEFT", place, "RIGHT", NEXT_GAP, 0)
 		after:SetSize(floor(db.size / 2 + 0.5), floor(db.size / 2 + 0.5))
 		after.square = Square(after, true)
-		after.square.icon:SetTexture(SpellIcon(STEPS[2].ids[1]))
+		after.square.icon:SetTexture(SpellIcon(byKey.arcane.ids[1]))
 		after:Hide()
-		-- The tracking for your target: the same size, to its left
+		-- Serpent Sting apart: half its size, to its left
+		sting = CreateFrame("Frame", "HunterGodRotationSting", place)
+		sting:SetPoint("RIGHT", place, "LEFT", -NEXT_GAP, 0)
+		sting:SetSize(floor(db.size / 2 + 0.5), floor(db.size / 2 + 0.5))
+		sting.square = Square(sting, false)
+		sting.square.icon:SetTexture(SpellIcon(byKey.sting.ids[1]))
+		sting:Hide()
+		-- The tracking for your target: half its size, further left, past the sting's place (fixed: the
+		-- click button over it hangs from it, and that can't move in a fight)
 		track = CreateFrame("Frame", "HunterGodRotationTrack", place)
-		track:SetPoint("RIGHT", place, "LEFT", -NEXT_GAP, 0)
+		track:SetPoint("RIGHT", sting, "LEFT", -NEXT_GAP, 0)
 		track:SetSize(floor(db.size / 2 + 0.5), floor(db.size / 2 + 0.5))
 		track.square = Square(track, false)
 		track.square.edge:SetPoint("TOPLEFT", -2, 2)

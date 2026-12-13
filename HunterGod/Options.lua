@@ -688,7 +688,8 @@ local function Build()
 		function(v) rotation.track = v ns.StyleRotation() end, SpellIcon(1494))
 	for i, step in ipairs(ns.ROTATION_STEPS) do
 		local name = SpellName(step.ids[1]) or step.key
-		local text = format(step.key == "sting" and L.ROTATION_STEP_STING or L.ROTATION_STEP_CD, name)
+		local text = format(step.key == "sting" and L.ROTATION_STEP_STING or step.key == "mark" and L.ROTATION_STEP_MARK
+			or L.ROTATION_STEP_CD, name)
 		y = Check(page, y, format(L.OPT_ROTATION_STEP, i, text), function() return rotation.steps[step.key] ~= false end,
 			function(v) rotation.steps[step.key] = v ns.StyleRotation() end, SpellIcon(step.ids[1]))
 	end
