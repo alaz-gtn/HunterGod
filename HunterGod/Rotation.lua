@@ -343,6 +343,65 @@ local function Sweep(frame, s, wait, total, now)
 	end
 end
 
+-- Your sting on the target, drawn by the game over the sting's icon (14 Dec 2026: "I had the sting
+-- on and the icon still showed"). In a fight the game hides your casts of it and the target's
+-- debuffs from addons, but draws them itself: while your target carries your sting, its icon goes
+-- on top, greyed, with the time it has left. Two layers, as the game may not match a hidden aura
+-- by its number: by number, and any short debuff of yours (the Mark lasts minutes; a sting, 15 s)
+local STING_COVER_MAX = 21
+local function DressCover(button, parent)
+	button:SetAllPoints(parent)
+	button:EnableMouse(false)
+	local edge = button:CreateTexture(nil, "BACKGROUND")
+	edge:SetPoint("TOPLEFT", -1, 1)
+	edge:SetPoint("BOTTOMRIGHT", 1, -1)
+	edge:SetColorTexture(0, 0, 0, 1)
+	local icon = button:CreateTexture(nil, "ARTWORK")
+	icon:SetAllPoints(button)
+	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	icon:SetDesaturated(true)
+	icon:SetVertexColor(0.6, 0.6, 0.6)
+	pcall(button.SetIcon, button, icon)
+	local ok, cooldown = pcall(CreateFrame, "Cooldown", nil, button, "CooldownFrameTemplate")
+	if ok and cooldown then
+		cooldown:SetAllPoints(button)
+		pcall(cooldown.SetDrawEdge, cooldown, false)
+		pcall(cooldown.SetDrawBling, cooldown, false)
+		pcall(cooldown.SetHideCountdownNumbers, cooldown, false)
+		pcall(cooldown.SetUseAuraDisplayTime, cooldown, true)
+		pcall(cooldown.SetSwipeColor, cooldown, 0, 0, 0, SWIPE_ALPHA)
+		pcall(button.SetDurationCooldown, button, cooldown)
+	end
+end
+
+local function StingCovers(parent)
+	local covers = {}
+	if not (CustomAuraContainerAuraProcessingPolicy and C_UnitAuras) then return covers end
+	local ids = {}
+	for _, id in ipairs(byKey.sting.ids) do ids[id] = true end
+	local layers = {
+		{ key = "HunterGodStingCover", filters = { includeSpellIDs = ids } },
+		{ key = "HunterGodStingShort", filters = { maxDuration = STING_COVER_MAX } },
+	}
+	for n, layer in ipairs(layers) do
+		local ok, box = pcall(CreateFrame, "AuraContainer", nil, parent, "CustomAuraContainerTemplate")
+		if ok and box then
+			box:SetAllPoints(parent)
+			box:SetFrameLevel(parent:GetFrameLevel() + 5 + n)
+			box:SetEnabled(false)
+			box:SetAuraProcessingPolicy(CustomAuraContainerAuraProcessingPolicy.None)
+			if pcall(box.AddAuraSlot, box, layer.key, "HARMFUL|PLAYER", {
+				candidateFilters = layer.filters,
+				initializeFrame = function(button) DressCover(button, parent) end,
+			}) then
+				box:SetUnit("target")
+				covers[#covers + 1] = box
+			end
+		end
+	end
+	return covers
+end
+
 -- Shown: with an enemy you can attack targeted, alive
 local function Wanted()
 	if not (db.enabled and ns.IsHunter()) then return false end
@@ -454,6 +513,7 @@ local function UpdateRotation()
 		sting.square.icon:SetDesaturated(left ~= nil and left > QUEUE)
 		ns.rotationStingTint = Tint(sting.square.icon, stingStep.spell)
 		Sweep(sting.square, stingStep, 0, StingSeconds(), now)
+		for _, cover in ipairs(sting.covers) do pcall(cover.SetEnabled, cover, true) end
 		sting:Show()
 	else
 		ns.rotationStingTint = nil
@@ -521,6 +581,36 @@ local function Cast(spellID)
 			end
 		end
 	end
+end
+
+-- A cast the game won't name (in a fight it hides some spells' casts): one with a cast bar of about
+-- Sniper Shot's length is Sniper Shot, when Aimed Shot's casts aren't hidden, or is nearer its length
+local CAST_BASE = { sniper = 4, aimed = 3 } -- seconds, Forever's
+local startedAt -- when the last cast with a cast bar began
+
+local function MayHide(spell)
+	if not (C_Secrets and C_Secrets.GetSpellCastSecrecy and Enum and Enum.SecrecyLevel) then return true end
+	local ok, secrecy = pcall(C_Secrets.GetSpellCastSecrecy, spell)
+	if not ok or ns.IsSecret(secrecy) then return true end
+	return secrecy ~= Enum.SecrecyLevel.NeverSecret
+end
+
+local function HiddenCast(now)
+	local took = startedAt and now - startedAt
+	startedAt = nil
+	if not took or took < 1 or took > 8 then return end -- instant, or not this one
+	local best, gap
+	for key, base in pairs(CAST_BASE) do
+		local s = byKey[key]
+		if s.spell and MayHide(s.spell) then
+			local info = C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(s.spell)
+			local ms = type(info) == "table" and not ns.IsSecret(info) and Plain(info.castTime) or nil
+			local expected = ms and ms > 0 and ms / 1000 or base
+			local d = abs(took - expected)
+			if not gap or d < gap then best, gap = s, d end
+		end
+	end
+	if best then Cast(best.spell) end
 end
 
 -- "Immune" over your target, right after your sting
@@ -604,6 +694,7 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		sting:SetSize(floor(db.size / 2 + 0.5), floor(db.size / 2 + 0.5))
 		sting.square = Square(sting, false)
 		sting.square.icon:SetTexture(SpellIcon(byKey.sting.ids[1]))
+		sting.covers = StingCovers(sting)
 		sting:Hide()
 		-- The tracking for your target: half its size, further left, past the sting's place (fixed: the
 		-- click button over it hangs from it, and that can't move in a fight)
@@ -638,13 +729,23 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		self:RegisterEvent("PLAYER_TARGET_CHANGED")
 		self:RegisterEvent("SPELLS_CHANGED")
 		self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+		pcall(self.RegisterUnitEvent, self, "UNIT_SPELLCAST_START", "player")
 		-- Not every client may have it: one missing would stop the rest
 		pcall(self.RegisterUnitEvent, self, "UNIT_COMBAT", "target")
 		ns.StyleRotation()
 		C_Timer.NewTicker(TICK, ns.UpdateRotation)
 		return
 	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-		if unit == "player" and a3 and not ns.IsSecret(a3) then Cast(a3) end
+		if unit ~= "player" then return end
+		if a3 and not ns.IsSecret(a3) then
+			startedAt = nil
+			Cast(a3)
+		elseif a3 then
+			HiddenCast(GetTime())
+		end
+	elseif event == "UNIT_SPELLCAST_START" then
+		if unit == "player" then startedAt = GetTime() end
+		return
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		trackButton:Hide() -- the last moment the game lets it go
 		return

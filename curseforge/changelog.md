@@ -1,3 +1,8 @@
+# 1.11.8
+
+- Serpent Sting: while your target carries your sting, the game now draws it over the sting icon, greyed, with the time it has left (in a fight the game hides the debuff and your casts of it from addons, so the icon kept asking for it).
+- Sniper Shot: in a fight the game can hide which spell you cast; a cast of about Sniper Shot's length now counts as Sniper Shot, so its cooldown is followed.
+
 # 1.11.7
 
 - Sniper Shot is no longer suggested while it is still cooling down: its cooldown in Forever is 15 seconds, not 10. In a fight, when the game hides the cooldown, the rotation counts it from your cast.

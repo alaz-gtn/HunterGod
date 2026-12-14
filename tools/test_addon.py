@@ -1091,7 +1091,7 @@ G.Fire("PLAYER_REGEN_ENABLED")
 S.now += 60
 
 # ---------------------------------------------------------------- Freezing Trap time left
-containers = {c.unit: c for c in G.FRAMES.values() if c.kind == "AuraContainer" and c.unit != "player"}
+containers = {c.unit: c for c in G.FRAMES.values() if c.kind == "AuraContainer" and c.unit != "player" and not str(c.slot.key).startswith("HunterGodSting")}
 c3 = containers.get("nameplate3")
 check(len(containers) == 40 and c3 is not None and c3.enabled and c3.slot.filter == "HARMFUL",
       f"an aura container on each nameplate token: {len(containers)}")
@@ -2724,6 +2724,10 @@ def sting_up():
 
 after = rot.after
 check(now_next() == ("aimed", "arcane") and rot.place.shown and after.shown, "everything ready: Aimed Shot first, then Arcane Shot (the guide)")
+covers = [c for c in G.FRAMES.values() if c.kind == "AuraContainer" and c.slot and str(c.slot.key).startswith("HunterGodSting")]
+check(len(covers) == 2 and all(c.unit == "target" and c.slot.filter == "HARMFUL|PLAYER" and G.rawequal(c.parent, rot.sting) for c in covers)
+      and covers[0].slot.opts.candidateFilters.includeSpellIDs[1978] and covers[1].slot.opts.candidateFilters.maxDuration == 21,
+      "the game draws your sting on the target over its icon: by number, and any short debuff of yours")
 check(sting_up() and rot.sting.square.icon.tex == 1978 and G.rawequal(rot.sting.parent, rot.place)
       and rot.sting.point[1] == "RIGHT" and rot.sting.point[3] == "LEFT" and rot.sting.width == db.rotation.size // 2,
       "no sting on the target: Serpent Sting apart, to the left of the icon, half its size")
@@ -2915,6 +2919,15 @@ S.now = S.now + 12
 check(now_next()[0] != "sniper", "Sniper Shot 12 s after you fired it, cooldown hidden: still cooling (15 s)")
 S.now = S.now + 4
 check(now_next()[0] == "sniper", "16 s after: back")
+# The game hides the cast too: one with a cast bar of about 4 s is Sniper Shot
+S.now = S.now + 20
+G.Fire("UNIT_SPELLCAST_START", "player", G.SECRET, G.SECRET)
+S.now = S.now + 3.9
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", G.SECRET, G.SECRET)
+check(now_next()[0] != "sniper", "a hidden cast of about 4 s: Sniper Shot, cooling")
+S.now = S.now + 16
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", G.SECRET, G.SECRET)
+check(now_next()[0] == "sniper", "a hidden instant one: not Sniper Shot")
 lua.execute("C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")
 S.secretCooldown = None
 S.combat = False
