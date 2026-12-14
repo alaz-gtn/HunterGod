@@ -1,3 +1,7 @@
+# 1.11.11
+
+- Fixed: the rotation could vanish in a fight. 1.11.10 took the number of any cast with a shot's name, and Forever also reports effects with the same name that can't be cast; now only spells in your spellbook are taken.
+
 # 1.11.10
 
 - Sniper Shot was still suggested while cooling down: Forever has a number for the talent and another for the spell you cast, and the addon read the talent's cooldown, always ready. It now follows the spell in your spellbook, learns the number you cast, and a cast it saw counts over a timer that says ready.

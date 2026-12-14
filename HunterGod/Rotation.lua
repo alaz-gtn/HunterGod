@@ -69,6 +69,13 @@ end
 -- The spell as your spellbook has it: by its name there (14 Dec 2026: Forever's Sniper Shot has a
 -- number for the talent and another for the spell you cast, and the talent's cooldown is always
 -- ready), else the rank you know by number
+-- One of your spellbook's spells (not an effect with its name)
+local function Book(id)
+	if type(id) ~= "number" or not IsPlayerSpell then return false end
+	local yes = IsPlayerSpell(id)
+	return yes == true and not ns.IsSecret(yes)
+end
+
 local function Resolve(ids)
 	local known
 	for _, id in ipairs(ids) do
@@ -78,7 +85,8 @@ local function Resolve(ids)
 	local name = SpellName(known or ids[1])
 	local info = name and C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(name)
 	local book = type(info) == "table" and not ns.IsSecret(info) and Plain(info.spellID) or nil
-	return book or known
+	if book and Book(book) then return book end
+	return known
 end
 
 -- Cooling down? nil when the game won't say
@@ -589,7 +597,9 @@ local function Cast(spellID)
 	for _, s in ipairs(STEPS) do
 		if s.spell and (spellID == s.spell or name and name == SpellName(s.spell)) then
 			s.castAt = now
-			if spellID ~= s.spell and type(spellID) == "number" then s.spell = spellID end -- the one you cast
+			-- The number you cast, if it's one of your spellbook's: Forever also tells of effects with the
+			-- same name (Sniper Shot's buff), which can't be cast, and taking one dropped the step
+			if spellID ~= s.spell and Book(spellID) then s.spell = spellID end
 			if s.key == "sting" then
 				local key = TargetKey()
 				stingEnds[key] = now + (StingSeconds())
