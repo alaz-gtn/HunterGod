@@ -584,11 +584,25 @@ local function UpdateRotation()
 	local stingStep = byKey.sting
 	local stingUp = stingWait ~= nil and stingWait <= 0.05
 	ns.rotationSting = stingUp or nil
-	if stingUp then
+	if stingWait ~= nil then
+		-- Always in its place (15 Dec 2026: "where's the sting's counter?"): to cast, in colour with the
+		-- red frame blinking; on your target, in grey with the seconds it has left
+		local cooldown = sting.square.cooldown
 		sting.square.icon:SetTexture(SpellIcon(stingStep.spell))
-		sting.square.icon:SetDesaturated(left ~= nil and left > QUEUE)
-		ns.rotationStingTint = Tint(sting.square.icon, stingStep.spell)
-		Sweep(sting.square, stingStep, 0, StingSeconds(), now)
+		if stingUp then
+			sting.square.icon:SetDesaturated(left ~= nil and left > QUEUE)
+			ns.rotationStingTint = Tint(sting.square.icon, stingStep.spell)
+			if cooldown and cooldown.SetHideCountdownNumbers then cooldown:SetHideCountdownNumbers(true) end
+			Sweep(sting.square, stingStep, 0, StingSeconds(), now)
+		else
+			sting.square.icon:SetDesaturated(true)
+			sting.square.icon:SetVertexColor(1, 1, 1)
+			ns.rotationStingTint = nil
+			if cooldown and cooldown.SetHideCountdownNumbers then cooldown:SetHideCountdownNumbers(false) end
+			local total = max(StingSeconds(), stingWait)
+			Sweep(sting.square, stingStep, stingWait, total, now)
+		end
+		sting.alert:SetShown(stingUp)
 		for _, cover in ipairs(sting.covers) do pcall(cover.SetEnabled, cover, true) end
 		sting:Show()
 	else

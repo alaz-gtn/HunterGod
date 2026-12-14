@@ -1,3 +1,7 @@
+# 1.11.17
+
+- Serpent Sting's icon now stays in its place: in colour with the blinking red frame when it's time to cast it, in grey with the seconds it has left while it's on your target (it used to vanish when the addon knew the sting was on).
+
 # 1.11.16
 
 - In a fight the rotation now keeps a silent log of its choices (what each shot waits and where that comes from, your casts, the casts the game hides), the last 800 lines, saved with your settings at /reload or logout. Nothing shows on screen; it's there to find out what the game tells the addon during a boss.

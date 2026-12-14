@@ -2779,7 +2779,9 @@ check(not track.shown, "it can be turned off")
 db.rotation.track = True
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 G.TARGET_AURAS = lua.table(lua.table(name="Serpent Sting", expirationTime=S.now + 15, duration=15))
-check(now_next() == ("aimed", "arcane") and not sting_up() and not rot.sting.shown, "the sting on: its icon gone, the rotation as it was")
+check(now_next() == ("aimed", "arcane") and not sting_up() and rot.sting.shown and rot.sting.square.icon.desat
+      and not rot.sting.alert.shown,
+      "the sting on: its icon in grey with the seconds left, no red frame, the rotation as it was")
 G.OWN[3044] = 6
 check(now_next() == ("aimed", "arcane") and G.SWEEPS.next == 6, "Arcane Shot cooling: Aimed Shot, then Arcane Shot, its wait swept")
 check(rot.after.square.icon.desat is True and not rot.main.icon.desat, "the next one in grey while it cools down, the icon in colour")
