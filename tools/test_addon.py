@@ -2889,7 +2889,12 @@ S.known[1130] = True
 G.Fire("SPELLS_CHANGED")
 G.TARGET_AURAS = lua.table()
 S.now = S.now + 20
-check(now_next() == ("mark", "aimed"), "out of a fight, no Mark on the target: Hunter's Mark first")
+check(now_next()[0] == "aimed", "out of a fight, no Mark, not a boss: no Hunter's Mark")
+lua.execute("MARK_SAVED = UnitClassification UnitClassification = function(u) if u == 'target' then return MARK_KIND end end")
+G.MARK_KIND = "elite"
+check(now_next()[0] == "aimed", "an elite, not a boss: no Hunter's Mark")
+G.MARK_KIND = "worldboss"
+check(now_next() == ("mark", "aimed"), "out of a fight, a boss with no Mark: Hunter's Mark first")
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1130)
 check(now_next()[0] == "aimed", "just cast: not asked again while it lands")
 S.now = S.now + 3
@@ -2901,6 +2906,7 @@ S.secret = True
 check(now_next()[0] == "aimed", "in a fight: never, even without it")
 S.combat = False
 S.secret = False
+lua.execute("UnitClassification = MARK_SAVED")
 S.known[1130] = None
 # Sniper Shot, Forever's talent: on top of the shots when you have it
 S.known[1310687] = True

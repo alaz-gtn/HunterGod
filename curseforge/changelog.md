@@ -1,3 +1,7 @@
+# 1.11.9
+
+- Hunter's Mark is only suggested before the fight on a boss (skull level or world boss), not on every target.
+
 # 1.11.8
 
 - Serpent Sting: while your target carries your sting, the game now draws it over the sting icon, greyed, with the time it has left (in a fight the game hides the debuff and your casts of it from addons, so the icon kept asking for it).

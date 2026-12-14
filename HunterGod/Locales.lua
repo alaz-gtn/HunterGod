@@ -190,7 +190,7 @@ local L = {
 	OPT_ROTATION_TRACK = "Your target's tracking to its left (red edge while it's off; a click puts it on, out of combat)",
 	OPT_ROTATION_STEP = "%d. %s",
 	ROTATION_STEP_STING = "%s apart, to the left of the icon, when your target hasn't got it (not on the immune)",
-	ROTATION_STEP_MARK = "%s before the fight, when your target hasn't got it",
+	ROTATION_STEP_MARK = "%s before the fight on a boss, when it hasn't got it",
 	ROTATION_STING_NOW = "now, to the left",
 	ROTATION_STEP_CD = "%s whenever it's ready",
 	ROTATION_HINT = "It shows with an enemy targeted: the first shot that's on, in this order, and beside it the one after. Serpent Sting goes apart, to its left, for you to judge. When none is ready it shows the one back first. The big icon sweeps the global cooldown, the small one its wait. /huntergod rotation says how each step stands.",
@@ -540,7 +540,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_ROTATION_NEXT = "El siguiente a su lado, a la mitad de tamaño"
 	L.OPT_ROTATION_TRACK = "El rastreo de tu objetivo a su izquierda (borde rojo si no lo llevas; clic para ponerlo, fuera de combate)"
 	L.ROTATION_STEP_STING = "%s aparte, a la izquierda del icono, si tu objetivo no la tiene (no en los inmunes)"
-	L.ROTATION_STEP_MARK = "%s antes del combate, si tu objetivo no la tiene"
+	L.ROTATION_STEP_MARK = "%s antes del combate con un jefe, si no la tiene"
 	L.ROTATION_STING_NOW = "ahora, a la izquierda"
 	L.ROTATION_STEP_CD = "%s cuando esté listo"
 	L.ROTATION_HINT = "Sale con un enemigo seleccionado: el primer disparo que toca, en este orden, y a su lado el siguiente. La Picadura de serpiente va aparte, a su izquierda, para que decidas tú. Si ninguno está listo, muestra el que vuelve antes. El icono grande barre el GCD y el pequeño lo que le falta. /huntergod rotacion dice cómo está cada paso."

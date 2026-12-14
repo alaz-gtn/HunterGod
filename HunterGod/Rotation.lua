@@ -254,9 +254,18 @@ local function StingRead(now)
 	return left
 end
 
--- Hunter's Mark wanted: out of a fight only, with your target plainly without yours (not just cast)
+-- Hunter's Mark wanted: out of a fight only, on a boss, with your target plainly without yours (not just cast)
+-- A boss: the game's skull (level -1) or a world boss. Only on them the Mark (14 Dec 2026: "not
+-- unless it's a boss")
+local function Boss()
+	local kind = UnitClassification and Plain(UnitClassification("target"))
+	if kind == "worldboss" then return true end
+	local level = UnitLevel and Plain(UnitLevel("target"))
+	return level == -1
+end
+
 local function MarkWanted(now)
-	if InCombatLockdown() then return false end
+	if InCombatLockdown() or not Boss() then return false end
 	local s = byKey.mark
 	if s.castAt and now - s.castAt < MARK_LAND then return false end
 	return DebuffRead(s.spell, now) == 0
