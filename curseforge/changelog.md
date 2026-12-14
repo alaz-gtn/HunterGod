@@ -1,3 +1,7 @@
+# 1.11.14
+
+- Missing buffs row: in a raid a blessing is only asked for while you carry none (with more paladins than blessings it asked all the time), and if the blessing you picked is already on you it offers one you lack.
+
 # 1.11.13
 
 - `/huntergod trace` (`/huntergod traza`): each time the rotation's big icon changes, the chat shows each shot's seconds left and where they come from (the game's timer, its cooldown, your cast, or nothing known). Off until you type it; the same again turns it off.
