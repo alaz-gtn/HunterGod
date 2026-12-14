@@ -1,3 +1,7 @@
+# 1.11.15
+
+- Serpent Sting: a blinking red frame round its icon while it's asked for. Once the sting is on your target the game's own icon covers it, frame included.
+
 # 1.11.14
 
 - Missing buffs row: in a raid a blessing is only asked for while you carry none (with more paladins than blessings it asked all the time), and if the blessing you picked is already on you it offers one you lack.

@@ -2724,6 +2724,9 @@ def sting_up():
 
 after = rot.after
 check(now_next() == ("aimed", "arcane") and rot.place.shown and after.shown, "everything ready: Aimed Shot first, then Arcane Shot (the guide)")
+al = rot.sting.alert
+check(al is not None and G.rawequal(al.parent, rot.sting) and al.blink.playing and al.red.color[1] == 1,
+      "the sting asked for: a red frame round it, blinking")
 covers = [c for c in G.FRAMES.values() if c.kind == "AuraContainer" and c.slot and str(c.slot.key).startswith("HunterGodSting")]
 check(len(covers) == 2 and all(c.unit == "target" and c.slot.filter == "HARMFUL|PLAYER" and G.rawequal(c.parent, rot.sting) for c in covers)
       and covers[0].slot.opts.candidateFilters.includeSpellIDs[1978] and covers[1].slot.opts.candidateFilters.maxDuration == 21,
