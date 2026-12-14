@@ -2925,6 +2925,38 @@ S.now = S.now + 12
 check(now_next()[0] != "sniper", "Sniper Shot 12 s after you fired it, cooldown hidden: still cooling (15 s)")
 S.now = S.now + 4
 check(now_next()[0] == "sniper", "16 s after: back")
+# Arcane Shot at 5 s by your talents: the game's timer, once seen running, is believed (14 Dec 2026)
+lua.execute("C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")
+S.secretCooldown = None
+S.combat = False
+S.secret = False
+S.now = S.now + 29.7
+G.OWN[1310687] = 60
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 3044)
+G.OWN[3044] = 5
+G.OWN[19434] = 1.5
+check(now_next()[0] != "arcane" and db.rotation.cd.arcane == 5, "Arcane Shot fired: cooling, its 5 s learned")
+S.now = S.now + 1.5
+G.OWN[19434] = 1
+G.OWN[3044] = None
+S.now = S.now + 3.6
+check(now_next()[0] == "arcane", "back after its 5 s (not the 6 of the book): Arcane Shot, before Aimed Shot")
+S.combat = True
+S.secret = True
+S.secretCooldown = True
+lua.execute("C_Spell.GetSpellCooldownDuration = function() return { IsZero = function() return SECRET end, GetRemainingDuration = function() return SECRET end } end")
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 3044)
+S.now = S.now + 5.2
+db.rotation.steps.sniper = False
+db.rotation.steps.aimed = False
+ns.UpdateRotation()
+check(ns.rotationNow == "arcane" and not rot.main.icon.desat, "in a fight, its timer hidden: back after the 5 s learned")
+db.rotation.steps.sniper = None
+db.rotation.steps.aimed = None
+G.OWN[19434] = None
+G.OWN[1310687] = None
+S.combat = False
+S.secret = False
 # Forever's Sniper Shot: the talent's number (always ready) and the one you cast (14 Dec 2026)
 S.now = S.now + 20
 lua.execute("SPELLS[1310786] = 'Sniper Shot' C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")

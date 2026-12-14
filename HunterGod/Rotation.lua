@@ -171,12 +171,25 @@ local function Wait(s, now)
 		local ok, timer = pcall(C_Spell.GetSpellCooldownDuration, s.spell, true)
 		if ok and timer then
 			local zero = timer.IsZero and Plain(timer:IsZero())
-			-- Ready, says the game; but a cast seen this recently is still cooling (the timer can be of
-			-- another number of the same spell)
-			if zero == true then return (fromCast and fromCast > 0.5) and fromCast or 0 end
+			-- Ready, says the game. Believed once its timer has been seen running for this spell; till
+			-- then a cast seen this recently is still cooling (the timer can be of another number of
+			-- the same spell, as Sniper Shot's talent). 14 Dec 2026: believing the cast always, with
+			-- 6 s for an Arcane Shot your talents bring to 5, put Aimed Shot first a second too soon
+			if zero == true then
+				if s.timerWorks then return 0 end
+				return (fromCast and fromCast > 0.5) and fromCast or 0
+			end
 			if zero == false then
+				s.timerWorks = true
 				local left = timer.GetRemainingDuration and Plain(timer:GetRemainingDuration())
-				if left then return max(left, 0) end
+				if left then
+					-- Its whole cooldown, learned: what's left plus what has gone since your cast
+					local since = s.castAt and now - s.castAt
+					if since and since < 1 and left > GCD + 0.1 and left + since < 60 then
+						db.cd[s.key] = floor((left + since) * 10 + 0.5) / 10
+					end
+					return max(left, 0)
+				end
 				return fromCast and max(fromCast, 0.1) or cd
 			end
 		end
@@ -611,7 +624,7 @@ end
 
 -- A cast the game won't name (in a fight it hides some spells' casts): one with a cast bar of about
 -- Sniper Shot's length is Sniper Shot, when Aimed Shot's casts aren't hidden, or is nearer its length
-local CAST_BASE = { sniper = 4, aimed = 3 } -- seconds, Forever's
+local CAST_BASE = { sniper = 4, aimed = 2 } -- seconds, Forever's (Wowhead)
 local startedAt -- when the last cast with a cast bar began
 
 local function MayHide(spell)
