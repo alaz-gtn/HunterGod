@@ -2925,6 +2925,19 @@ S.now = S.now + 12
 check(now_next()[0] != "sniper", "Sniper Shot 12 s after you fired it, cooldown hidden: still cooling (15 s)")
 S.now = S.now + 4
 check(now_next()[0] == "sniper", "16 s after: back")
+# Forever's Sniper Shot: the talent's number (always ready) and the one you cast (14 Dec 2026)
+S.now = S.now + 20
+lua.execute("SPELLS[1310786] = 'Sniper Shot' C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")
+S.secretCooldown = None
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1310786)
+G.OWN[1310786] = 15
+S.now = S.now + 5
+check(now_next()[0] != "sniper", "cast under another number, the talent's timer says ready: still cooling")
+G.OWN[1310786] = None
+S.now = S.now + 11
+check(now_next()[0] == "sniper", "15 s on: back")
+S.secretCooldown = True
+lua.execute("C_Spell.GetSpellCooldownDuration = function() return { IsZero = function() return SECRET end, GetRemainingDuration = function() return SECRET end } end")
 # The game hides the cast too: one with a cast bar of about 4 s is Sniper Shot
 S.now = S.now + 20
 G.Fire("UNIT_SPELLCAST_START", "player", G.SECRET, G.SECRET)

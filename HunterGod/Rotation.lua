@@ -66,15 +66,19 @@ local function Plain(value)
 	return value
 end
 
--- The rank you know, by number, or by its name in your spellbook if Forever gave it another
+-- The spell as your spellbook has it: by its name there (14 Dec 2026: Forever's Sniper Shot has a
+-- number for the talent and another for the spell you cast, and the talent's cooldown is always
+-- ready), else the rank you know by number
 local function Resolve(ids)
+	local known
 	for _, id in ipairs(ids) do
-		local known = IsPlayerSpell and IsPlayerSpell(id)
-		if known and not ns.IsSecret(known) then return id end
+		local yes = IsPlayerSpell and IsPlayerSpell(id)
+		if yes and not ns.IsSecret(yes) then known = id end
 	end
-	local name = SpellName(ids[1])
+	local name = SpellName(known or ids[1])
 	local info = name and C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(name)
-	if type(info) == "table" and not ns.IsSecret(info) then return Plain(info.spellID) end
+	local book = type(info) == "table" and not ns.IsSecret(info) and Plain(info.spellID) or nil
+	return book or known
 end
 
 -- Cooling down? nil when the game won't say
@@ -159,7 +163,9 @@ local function Wait(s, now)
 		local ok, timer = pcall(C_Spell.GetSpellCooldownDuration, s.spell, true)
 		if ok and timer then
 			local zero = timer.IsZero and Plain(timer:IsZero())
-			if zero == true then return 0 end
+			-- Ready, says the game; but a cast seen this recently is still cooling (the timer can be of
+			-- another number of the same spell)
+			if zero == true then return (fromCast and fromCast > 0.5) and fromCast or 0 end
 			if zero == false then
 				local left = timer.GetRemainingDuration and Plain(timer:GetRemainingDuration())
 				if left then return max(left, 0) end
@@ -583,6 +589,7 @@ local function Cast(spellID)
 	for _, s in ipairs(STEPS) do
 		if s.spell and (spellID == s.spell or name and name == SpellName(s.spell)) then
 			s.castAt = now
+			if spellID ~= s.spell and type(spellID) == "number" then s.spell = spellID end -- the one you cast
 			if s.key == "sting" then
 				local key = TargetKey()
 				stingEnds[key] = now + (StingSeconds())

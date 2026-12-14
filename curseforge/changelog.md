@@ -1,3 +1,7 @@
+# 1.11.10
+
+- Sniper Shot was still suggested while cooling down: Forever has a number for the talent and another for the spell you cast, and the addon read the talent's cooldown, always ready. It now follows the spell in your spellbook, learns the number you cast, and a cast it saw counts over a timer that says ready.
+
 # 1.11.9
 
 - Hunter's Mark is only suggested before the fight on a boss (skull level or world boss), not on every target.
