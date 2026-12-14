@@ -176,8 +176,9 @@ local function Wait(s, now)
 			-- the same spell, as Sniper Shot's talent). 14 Dec 2026: believing the cast always, with
 			-- 6 s for an Arcane Shot your talents bring to 5, put Aimed Shot first a second too soon
 			if zero == true then
-				if s.timerWorks then return 0 end
-				return (fromCast and fromCast > 0.5) and fromCast or 0
+				if s.timerWorks then s.how = "T0" return 0 end
+				if fromCast and fromCast > 0.5 then s.how = "L" return fromCast end
+				s.how = "T0?" return 0
 			end
 			if zero == false then
 				s.timerWorks = true
@@ -188,8 +189,9 @@ local function Wait(s, now)
 					if since and since < 1 and left > GCD + 0.1 and left + since < 60 then
 						db.cd[s.key] = floor((left + since) * 10 + 0.5) / 10
 					end
-					return max(left, 0)
+					s.how = "T" return max(left, 0)
 				end
+				s.how = fromCast and "T+L" or "T+cd"
 				return fromCast and max(fromCast, 0.1) or cd
 			end
 		end
@@ -199,13 +201,32 @@ local function Wait(s, now)
 		local duration, start = Plain(info.duration), Plain(info.startTime)
 		if duration and duration > GCD + 0.1 then
 			db.cd[s.key] = duration -- its own, as the game says it (talents shorten it)
-			if start then return max(start + duration - now, 0) end
+			if start then s.how = "C" return max(start + duration - now, 0) end
 		end
 	end
-	if cooling == false then return 0 end
-	if fromCast and fromCast > 0 then return fromCast end
-	if cooling == true and GlobalRunning() == false then return cd end -- its own, of unknown length
+	if cooling == false then s.how = "C0" return 0 end
+	if fromCast and fromCast > 0 then s.how = "L" return fromCast end
+	if cooling == true and GlobalRunning() == false then s.how = "C+cd" return cd end -- its own, of unknown length
+	s.how = "?"
 	return 0
+end
+
+-- The trace (/huntergod rotation trace): each time the big icon changes, what each shot waits and
+-- where that comes from, in the chat. To see what the game says in a fight
+local trace, traced
+local function Trace(first, waits)
+	if not trace then return end
+	local key = first and first.key or "-"
+	if key == traced then return end
+	traced = key
+	local parts = {}
+	for _, s in ipairs(STEPS) do
+		if waits[s.key] then
+			parts[#parts + 1] = format("%s %.1f %s", SpellName(s.spell) or s.key, waits[s.key], s.how or "")
+		end
+	end
+	ns.Print(format(L.ROTATION_TRACE, first and SpellName(first.spell) or "-",
+		InCombatLockdown() and L.ROTATION_TRACE_FIGHT or "", table.concat(parts, ", ")))
 end
 
 -- Your target: its GUID, or the one picked since the last change when the game won't say it
@@ -531,6 +552,7 @@ local function UpdateRotation()
 		end
 	end
 	local first = Pick(waits, 0)
+	Trace(first, waits)
 	ns.rotationNow = first and first.key or nil
 	if not first then
 		place:Hide()
@@ -664,6 +686,12 @@ end
 -- /huntergod rotation: what each step is, and the immunities learned
 local function Report(word)
 	if not ns.IsHunter() then return end
+	if word == "trace" or word == "traza" then
+		trace = not trace
+		traced = nil
+		ns.Print(trace and L.ROTATION_TRACE_ON or L.ROTATION_TRACE_OFF)
+		return
+	end
 	if word == "forgetimmune" or word == "olvidarinmunes" then
 		wipe(db.immune)
 		ns.Print(L.ROTATION_FORGOT)
@@ -693,6 +721,8 @@ local function Report(word)
 end
 ns.commands.rotation = Report
 ns.commands.rotacion = Report
+ns.commands.trace = Report
+ns.commands.traza = Report
 ns.commands.forgetimmune = Report
 ns.commands.olvidarinmunes = Report
 ns.commands.consumables = function() ns.ConsumablesReport() end

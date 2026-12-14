@@ -203,6 +203,10 @@ local L = {
 	ROTATION_IMMUNES = "Kinds of creature immune to your sting: %d. %s",
 	ROTATION_TARGET_IMMUNE = "Your target is one of them.",
 	ROTATION_FORGOT = "Immunities forgotten: Serpent Sting is back on every target.",
+	ROTATION_TRACE = "Rotation: %s%s | %s",
+	ROTATION_TRACE_FIGHT = " (in combat)",
+	ROTATION_TRACE_ON = "Rotation trace on: each change of the big icon goes to the chat, with each shot's seconds left and where they come from (T: game timer, C: game cooldown, L: your cast, ?: nothing known). /huntergod trace again turns it off.",
+	ROTATION_TRACE_OFF = "Rotation trace off.",
 	OPT_THREAT = "Warn under the target's nameplate before you pull aggro off your pet",
 	OPT_THREAT_PCT = "Warn from (% of aggro)",
 	TAB_AMMO = "Ammo",
@@ -358,6 +362,7 @@ local L = {
 		"  /huntergod trackinglist  - the tracking the game lists, and which count as creatures",
 		"  /huntergod procs  - try the proc animations, and what each watches",
 		"  /huntergod rotation  - how each step of the rotation stands",
+		"  /huntergod trace  - each change of the rotation in the chat, with each shot's seconds left",
 		"  /huntergod forgetimmune  - forget the targets immune to your Serpent Sting",
 		"  /huntergod consumables  - which raid consumables you have on and which are missing",
 		"  /ammo arrows | bullets | both | weapon  - which ammo the map shows",
@@ -553,6 +558,10 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.ROTATION_IMMUNES = "Tipos de criatura inmunes a tu picadura: %d. %s"
 	L.ROTATION_TARGET_IMMUNE = "Tu objetivo es uno de ellos."
 	L.ROTATION_FORGOT = "Inmunidades olvidadas: la Picadura de serpiente vuelve con todos los objetivos."
+	L.ROTATION_TRACE = "Rotación: %s%s | %s"
+	L.ROTATION_TRACE_FIGHT = " (en combate)"
+	L.ROTATION_TRACE_ON = "Traza de la rotación encendida: cada cambio del icono grande sale en el chat, con los segundos que le faltan a cada disparo y de dónde salen (T: temporizador del juego, C: recarga del juego, L: tu lanzamiento, ?: sin datos). /huntergod traza otra vez la apaga."
+	L.ROTATION_TRACE_OFF = "Traza de la rotación apagada."
 	L.OPT_THREAT = "Avisar bajo la placa del objetivo antes de quitarle el agro a tu mascota"
 	L.OPT_THREAT_PCT = "Avisar desde (% del agro)"
 	L.TAB_AMMO = "Munición"
@@ -707,6 +716,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /huntergod rastreos  - los rastreos que da el juego y cuáles cuentan como criaturas",
 		"  /huntergod procs  - probar las animaciones de los procs y ver qué vigila cada una",
 		"  /huntergod rotacion  - cómo está cada paso de la rotación",
+		"  /huntergod traza  - cada cambio de la rotación en el chat, con lo que le falta a cada disparo",
 		"  /huntergod olvidarinmunes  - olvidar los objetivos inmunes a tu Picadura de serpiente",
 		"  /huntergod consumibles  - qué consumibles de banda llevas puestos y cuáles te faltan",
 		"  /municion flechas | balas | ambas | arma  - qué munición marca el mapa",

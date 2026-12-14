@@ -2957,6 +2957,17 @@ G.OWN[19434] = None
 G.OWN[1310687] = None
 S.combat = False
 S.secret = False
+# The trace: each change of the big icon in the chat, with where each wait comes from
+G.SlashCmdList.HUNTERGOD("traza" if LOCALE == "esES" else "trace")
+before = len(printed)
+G.OWN[1310687] = 30
+S.now = S.now + 0.1
+ns.UpdateRotation()
+lines = printed[before:]
+check(any(("Aimed" in l or "Puntería" in l or "Arcane" in l) and "|" in l for l in lines), f"the trace: {lines[-1:] if lines else lines}")
+G.SlashCmdList.HUNTERGOD("traza" if LOCALE == "esES" else "trace")
+G.OWN[1310687] = None
+S.now = S.now - 0.1
 # Forever's Sniper Shot: the talent's number (always ready) and the one you cast (14 Dec 2026)
 S.now = S.now + 20
 lua.execute("SPELLS[1310786] = 'Sniper Shot' C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")

@@ -1,3 +1,7 @@
+# 1.11.13
+
+- `/huntergod trace` (`/huntergod traza`): each time the rotation's big icon changes, the chat shows each shot's seconds left and where they come from (the game's timer, its cooldown, your cast, or nothing known). Off until you type it; the same again turns it off.
+
 # 1.11.12
 
 - Aimed Shot could be put first while Arcane Shot was already back: the addon counted 6 s for every shot after your cast, and your talents can make them shorter. Each shot's real cooldown is now learned from the game's timer, and the game's "ready" is believed once its timer has been seen working for that spell.
