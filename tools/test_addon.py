@@ -2967,7 +2967,7 @@ G.OWN[1310687] = 30
 S.now = S.now + 0.1
 ns.UpdateRotation()
 lines = printed[before:]
-check(any(("Aimed" in l or "Puntería" in l or "Arcane" in l) and "|" in l for l in lines), f"the trace: {lines[-1:] if lines else lines}")
+check(any(("aimed" in l or "arcane" in l) and "|" in l for l in lines), f"the trace: {lines[-1:] if lines else lines}")
 G.SlashCmdList.HUNTERGOD("traza" if LOCALE == "esES" else "trace")
 G.OWN[1310687] = None
 S.now = S.now - 0.1
@@ -3002,6 +3002,16 @@ check(now_next()[0] != "sniper", "a hidden cast of about 4 s: Sniper Shot, cooli
 S.now = S.now + 16
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", G.SECRET, G.SECRET)
 check(now_next()[0] == "sniper", "a hidden instant one: not Sniper Shot")
+was_combat = S.combat
+S.combat = True
+G.Fire("UNIT_SPELLCAST_START", "player", G.SECRET, G.SECRET)
+S.now = S.now + 3.9
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", G.SECRET, G.SECRET)
+ns.UpdateRotation()
+S.combat = was_combat
+log = [str(x) for x in list(db.rotation.log.values())] if db.rotation.log else []
+check(any("hidden cast 3.9s -> sniper" in l for l in log) and any(l.split(" ", 1)[1].startswith("now ") for l in log),
+      f"in a fight, kept in a log for after the raid: {log[-2:]}")
 lua.execute("C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")
 S.secretCooldown = None
 S.combat = False

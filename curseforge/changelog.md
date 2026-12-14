@@ -1,3 +1,7 @@
+# 1.11.16
+
+- In a fight the rotation now keeps a silent log of its choices (what each shot waits and where that comes from, your casts, the casts the game hides), the last 800 lines, saved with your settings at /reload or logout. Nothing shows on screen; it's there to find out what the game tells the addon during a boss.
+
 # 1.11.15
 
 - Serpent Sting: a blinking red frame round its icon while it's asked for. Once the sting is on your target the game's own icon covers it, frame included.

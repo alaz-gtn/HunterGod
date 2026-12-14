@@ -213,20 +213,36 @@ end
 
 -- The trace (/huntergod rotation trace): each time the big icon changes, what each shot waits and
 -- where that comes from, in the chat. To see what the game says in a fight
+-- In a fight the same goes, silently, to a log kept with your settings (15 Dec 2026: on a raid boss
+-- there's no time to read the chat): the last LOG_MAX lines, written out by the game at /reload or
+-- logout, in WTF\Account\<account>\SavedVariables\HunterGod.lua
+local LOG_MAX = 800
 local trace, traced
+local function Log(text)
+	if not (db and InCombatLockdown()) then return end
+	db.log = db.log or {}
+	local log = db.log
+	log[#log + 1] = format("%.1f %s", GetTime(), text)
+	while #log > LOG_MAX do table.remove(log, 1) end
+end
+
 local function Trace(first, waits)
-	if not trace then return end
 	local key = first and first.key or "-"
 	if key == traced then return end
 	traced = key
+	local fight = InCombatLockdown()
+	if not (trace or fight) then return end
 	local parts = {}
 	for _, s in ipairs(STEPS) do
 		if waits[s.key] then
-			parts[#parts + 1] = format("%s %.1f %s", SpellName(s.spell) or s.key, waits[s.key], s.how or "")
+			parts[#parts + 1] = format("%s %.1f %s", s.key, waits[s.key], s.how or "")
 		end
 	end
-	ns.Print(format(L.ROTATION_TRACE, first and SpellName(first.spell) or "-",
-		InCombatLockdown() and L.ROTATION_TRACE_FIGHT or "", table.concat(parts, ", ")))
+	Log(format("now %s | %s", key, table.concat(parts, ", ")))
+	if trace then
+		ns.Print(format(L.ROTATION_TRACE, first and SpellName(first.spell) or "-",
+			fight and L.ROTATION_TRACE_FIGHT or "", table.concat(parts, ", ")))
+	end
 end
 
 -- Your target: its GUID, or the one picked since the last change when the game won't say it
@@ -633,6 +649,7 @@ local function Cast(spellID)
 	local now = GetTime()
 	for _, s in ipairs(STEPS) do
 		if s.spell and (spellID == s.spell or name and name == SpellName(s.spell)) then
+			Log(format("cast %s %s", s.key, tostring(spellID)))
 			s.castAt = now
 			-- The number you cast, if it's one of your spellbook's: Forever also tells of effects with the
 			-- same name (Sniper Shot's buff), which can't be cast, and taking one dropped the step
@@ -661,7 +678,10 @@ end
 local function HiddenCast(now)
 	local took = startedAt and now - startedAt
 	startedAt = nil
-	if not took or took < 1 or took > 8 then return end -- instant, or not this one
+	if not took or took < 1 or took > 8 then -- instant, or not this one
+		Log(format("hidden cast %s", took and format("%.1fs", took) or "instant"))
+		return
+	end
 	local best, gap
 	for key, base in pairs(CAST_BASE) do
 		local s = byKey[key]
@@ -673,6 +693,7 @@ local function HiddenCast(now)
 			if not gap or d < gap then best, gap = s, d end
 		end
 	end
+	Log(format("hidden cast %.1fs -> %s", took, best and best.key or "?"))
 	if best then Cast(best.spell) end
 end
 
@@ -834,6 +855,11 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		return
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		trackButton:Hide() -- the last moment the game lets it go
+		traced = nil
+		C_Timer.After(0, function()
+			local who = Plain(UnitName("target"))
+			Log(format("== fight %s %s", date and date("%Y-%m-%d %H:%M:%S") or "", type(who) == "string" and who or ""))
+		end)
 		return
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		serial = serial + 1
