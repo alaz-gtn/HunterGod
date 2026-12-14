@@ -1,3 +1,7 @@
+# 1.11.7
+
+- Sniper Shot is no longer suggested while it is still cooling down: its cooldown in Forever is 15 seconds, not 10. In a fight, when the game hides the cooldown, the rotation counts it from your cast.
+
 # 1.11.6
 
 - **Rotation, after the raid guide**: Hunter's Mark before the fight (only out of combat, when your target hasn't got yours), then Sniper Shot (Forever's talent, when you have it), Aimed Shot and Arcane Shot.

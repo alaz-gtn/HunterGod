@@ -32,7 +32,7 @@ local SWIPE_ALPHA = 0.8 -- the sweep's darkness
 local MARK_LAND = 2 -- after you cast the Mark, this long before its absence on the target counts
 local STEPS = {
 	{ key = "mark", ids = { 1130, 14323, 14324, 14325 } }, -- Hunter's Mark, before the fight
-	{ key = "sniper", ids = { 1310687, 1310785, 1310786 }, cd = 10 }, -- Sniper Shot (Forever's talent)
+	{ key = "sniper", ids = { 1310687, 1310785, 1310786 }, cd = 15 }, -- Sniper Shot (Forever's talent; 15 s, 4 s cast, per Wowhead)
 	{ key = "aimed", ids = { 19434, 20900, 20901, 20902, 20903, 20904 }, cd = 6 }, -- Aimed Shot
 	{ key = "arcane", ids = { 3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287 }, cd = 6 }, -- Arcane Shot
 	{ key = "sting", ids = { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 }, aside = true }, -- Serpent Sting

@@ -2905,6 +2905,20 @@ check(now_next() == ("sniper", "aimed"), "Sniper Shot learned: first, then Aimed
 G.OWN[1310687] = 5
 check(now_next()[0] == "aimed", "Sniper Shot cooling: Aimed Shot")
 G.OWN[1310687] = None
+# In a fight the game hides its cooldown: from your cast, 15 s (Forever's), not ready at 12
+S.combat = True
+S.secret = True
+S.secretCooldown = True
+lua.execute("ROT_SAVED.dur = C_Spell.GetSpellCooldownDuration C_Spell.GetSpellCooldownDuration = function() return { IsZero = function() return SECRET end, GetRemainingDuration = function() return SECRET end } end")
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1310687)
+S.now = S.now + 12
+check(now_next()[0] != "sniper", "Sniper Shot 12 s after you fired it, cooldown hidden: still cooling (15 s)")
+S.now = S.now + 4
+check(now_next()[0] == "sniper", "16 s after: back")
+lua.execute("C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")
+S.secretCooldown = None
+S.combat = False
+S.secret = False
 S.known[1310687] = None
 G.Fire("SPELLS_CHANGED")
 ns.SetUnlocked(True)
