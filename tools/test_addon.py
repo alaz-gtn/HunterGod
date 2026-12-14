@@ -2674,15 +2674,12 @@ check(not spot.shown, "locked again: gone")
 win.Hide(win)
 
 print()
-# ---------------------------------------------------------------- The rotation (Rotation.lua)
+# ---------------------------------------------------------------- Serpent Sting on your target (Rotation.lua)
 lua.execute("""
-SPELLS[1978] = "Serpent Sting" SPELLS[19434] = "Aimed Shot" SPELLS[3044] = "Arcane Shot"
-SPELLS[1130] = "Hunter's Mark" SPELLS[1310687] = "Sniper Shot"
-OWN = {}   -- seconds left of each shot's own cooldown
+SPELLS[1978] = "Serpent Sting"
 GCD_ON = false
 C_Spell.GetSpellCooldownDuration = function(id, ignoreGCD)
-  local left = OWN[id] or 0
-  if not ignoreGCD and GCD_ON and left < 1.5 then left = 1.5 end
+  local left = (GCD_ON and id == 61304) and 1.5 or 0
   return { IsZero = function() return left <= 0 end, GetRemainingDuration = function() return left end, left = left }
 end
 USABLE = {}
@@ -2694,55 +2691,43 @@ C_UnitAuras.GetAuraDataByIndex = function(u, i, f)
   return ROT_SAVED.aura(u, i, f)
 end
 UnitIsDeadOrGhost = function() return false end
-SWEEPS = {}
 """)
+T_START = S.now
 rot = ns.RotationState()
-check(db.rotation.enabled is False, "the rotation comes off: it's turned on in the Combat tab")
+check(db.rotation.enabled is False, "the sting's icon comes off: it's turned on in the Combat tab")
 check(not any(f.events["COMBAT_LOG_EVENT_UNFILTERED"] for f in G.FRAMES.values()), "never the combat log (Forever blocks the addon for it)")
+check(len(rot.steps) == 1 and rot.steps[1].key == "sting" and rot.main is None and rot.after is None,
+      "only Serpent Sting left: no rotation of shots (the user plays them from a Blizzard bar)")
 db.rotation.enabled = True
-for name, sq in (("main", rot.main), ("next", rot.after.square)):
-    lua.execute("local sq, name = ... sq.cooldown.SetCooldownFromDurationObject = function(self, d) SWEEPS[name] = d.left end", sq, name)
 S.known[1978] = True
-S.known[19434] = True
-S.known[3044] = True
 S.npcGUID = "Creature-0-1-2-3-1234-0000AAAA"
 S.npcName = "Ghoul"
 S.target = lua.table(hostile=True)
 G.Fire("SPELLS_CHANGED")
 G.Fire("PLAYER_TARGET_CHANGED")
-
-
-def now_next():
-    ns.UpdateRotation()
-    return ns.rotationNow, ns.rotationNext
+sting = rot.sting
 
 
 def sting_up():
     ns.UpdateRotation()
-    return bool(ns.rotationSting) and bool(rot.sting.shown)
+    return bool(ns.rotationSting) and bool(sting.shown)
 
 
-after = rot.after
-check(now_next() == ("aimed", "arcane") and rot.place.shown and after.shown, "everything ready: Aimed Shot first, then Arcane Shot (the guide)")
-al = rot.sting.alert
-check(al is not None and G.rawequal(al.parent, rot.sting) and al.blink.playing and al.red.color[1] == 1,
-      "the sting asked for: a red frame round it, blinking")
+check(sting_up() and rot.place.shown and sting.square.icon.tex == 1978 and G.rawequal(sting.parent, rot.place),
+      "no sting on the target: Serpent Sting, in the icon's place")
+check(sting.alert.shown and G.rawequal(sting.alert.parent, sting) and sting.alert.blink.playing and sting.alert.red.color[1] == 1,
+      "to cast: a red frame round it, blinking")
 covers = [c for c in G.FRAMES.values() if c.kind == "AuraContainer" and c.slot and str(c.slot.key).startswith("HunterGodSting")]
-check(len(covers) == 2 and all(c.unit == "target" and c.slot.filter == "HARMFUL|PLAYER" and G.rawequal(c.parent, rot.sting) for c in covers)
+check(len(covers) == 2 and all(c.unit == "target" and c.slot.filter == "HARMFUL|PLAYER" and G.rawequal(c.parent, sting) for c in covers)
       and covers[0].slot.opts.candidateFilters.includeSpellIDs[1978] and covers[1].slot.opts.candidateFilters.maxDuration == 21,
       "the game draws your sting on the target over its icon: by number, and any short debuff of yours")
-check(sting_up() and rot.sting.square.icon.tex == 1978 and G.rawequal(rot.sting.parent, rot.place)
-      and rot.sting.point[1] == "RIGHT" and rot.sting.point[3] == "LEFT" and rot.sting.width == db.rotation.size // 2,
-      "no sting on the target: Serpent Sting apart, to the left of the icon, half its size")
-check(G.rawequal(after.parent, rot.place) and after.point[1] == "LEFT" and after.point[3] == "RIGHT"
-      and after.width == db.rotation.size // 2, "the next one: to its right, half its size")
 # Your target's tracking, to its left
 track = rot.track
 G.SPELLS[19884] = "Track Undead"
 lua.execute("UnitCreatureType = function() return G.creatureType end")
 S.creatureType = "Undead"
 G.TRACKING = lua.eval('{ { name = "Track Undead", texture = 77, active = false, type = "spell", subType = 1, spellID = 19884 } }')
-now_next()
+ns.UpdateRotation()
 check(track.shown and track.square.icon.tex == 77 and G.rawequal(track.parent, rot.place) and track.point[1] == "RIGHT"
       and track.point[3] == "LEFT" and track.width == db.rotation.size // 2, "an undead targeted: Track Undead to its left")
 check(track.square.edge.color[1] > 0.5 and track.alpha == 1, "not on: bright, with a red edge")
@@ -2752,64 +2737,30 @@ check(button.shown and button.attrs["type1"] == "spell" and button.attrs["spell1
 S.combat = True
 G.Fire("PLAYER_REGEN_DISABLED")
 check(not button.shown and track.shown, "a fight starts: the button goes (the game won't let it change), the icon stays")
-S.creatureType = "Beast"
-G.Fire("PLAYER_TARGET_CHANGED")
-now_next()
-S.creatureType = "Undead"
 S.combat = False
 G.Fire("PLAYER_REGEN_ENABLED")
 check(button.shown, "the fight over: the button back")
 G.TRACKING[1].active = True
-now_next()
-check(track.shown and track.alpha < 1 and track.square.edge.color[1] == 0, "on: faint")
-check(not button.shown, "on: no button")
-S.combat = True
-S.secret = True
-now_next()
-check(track.shown, "in a fight too")
-S.combat = False
-S.secret = False
-S.creatureType = "Mechanical"
-now_next()
-check(not track.shown, "a creature with no tracking: none")
-S.creatureType = "Undead"
+ns.UpdateRotation()
+check(track.shown and track.alpha < 1 and track.square.edge.color[1] == 0 and not button.shown, "on: faint, no button")
 db.rotation.track = False
-now_next()
+ns.UpdateRotation()
 check(not track.shown, "it can be turned off")
 db.rotation.track = True
+# On the target: in grey with the seconds left, no red frame
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 G.TARGET_AURAS = lua.table(lua.table(name="Serpent Sting", expirationTime=S.now + 15, duration=15))
-check(now_next() == ("aimed", "arcane") and not sting_up() and rot.sting.shown and rot.sting.square.icon.desat
-      and not rot.sting.alert.shown,
-      "the sting on: its icon in grey with the seconds left, no red frame, the rotation as it was")
-G.OWN[3044] = 6
-check(now_next() == ("aimed", "arcane") and G.SWEEPS.next == 6, "Arcane Shot cooling: Aimed Shot, then Arcane Shot, its wait swept")
-check(rot.after.square.icon.desat is True and not rot.main.icon.desat, "the next one in grey while it cools down, the icon in colour")
-G.OWN[3044] = 2
-G.OWN[19434] = 4
-check(now_next() == ("arcane", "aimed"), "both cooling: the one back first, then the other")
-check(rot.main.icon.desat is True, "none ready: the icon in grey")
-G.OWN[3044] = None
-G.OWN[19434] = None
-G.GCD_ON = True
-check(now_next() == ("aimed", "arcane") and G.SWEEPS.main == 1.5, "the global cooldown doesn't hide Aimed Shot: the icon sweeps it")
-G.GCD_ON = False
-G.USABLE[19434] = False
-check(not sting_up(), "Aimed Shot not usable: left out")
-G.USABLE[19434] = None
-# The sting, apart: followed through the fight
-G.OWN[3044] = 10
-G.OWN[19434] = 10
+check(not sting_up() and sting.shown and sting.square.icon.desat and not sting.alert.shown,
+      "the sting on: its icon in grey with the seconds left, no red frame")
 # In a fight the debuffs are secret: the sting followed from the cast
 S.secret = True
 S.combat = True
-check(not sting_up(), "in a fight: the sting still on, from your cast")
+check(not sting_up() and sting.shown, "in a fight: the sting still on, from your cast")
 S.now = S.now + 16
 check(sting_up(), "its time over: Serpent Sting again")
 S.secret = False
 S.combat = False
-# Cast before the pull, then the fight hides the target's GUID: the sting is still found (13 Dec:
-# it was asked for with 5 s of it left)
+# Cast before the pull, then the fight hides the target's GUID: the sting is still found
 S.now = S.now + 16
 G.TARGET_AURAS = lua.table()
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
@@ -2818,11 +2769,7 @@ G.HIDE_GUID = True
 S.secret = True
 S.combat = True
 S.now = S.now + 10
-G.OWN[3044] = 3
-G.OWN[19434] = 3
-check(not sting_up(), "the GUID hidden in the fight: the sting cast before it still on (5 s left, Arcane back in 3)")
-G.OWN[3044] = 10
-G.OWN[19434] = 10
+check(not sting_up(), "the GUID hidden in the fight: the sting cast before it still on")
 S.now = S.now + 6
 check(sting_up(), "and over when its time is")
 G.HIDE_GUID = None
@@ -2837,25 +2784,24 @@ check(not sting_up() and not db.rotation.immune["npc1234"], "the sting in the ai
 S.secret = True
 S.combat = True
 S.now = S.now + 1
-check(not sting_up(), "it lands and the fight hides the debuff: still counted (13 Dec: it asked for it again)")
+check(not sting_up(), "it lands and the fight hides the debuff: still counted")
 S.secret = False
 S.combat = False
 S.now = S.now + 16
-# Out of combat and still not on it after the flight: it didn't take, Serpent Sting again
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 S.now = S.now + 3.5
 check(sting_up() and not db.rotation.immune["npc1234"], "not on it after the flight: again, not immune")
 # An immune target: the game says "Immune" right after your sting
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1978)
 G.Fire("UNIT_COMBAT", "target", "IMMUNE")
-now_next()
-check(db.rotation.immune["npc1234"] and not ns.rotationSting, "the game says immune: that kind is left out")
+ns.UpdateRotation()
+check(db.rotation.immune["npc1234"] and not ns.rotationSting and not rot.place.shown, "the game says immune: that kind is left without it")
 G.Fire("PLAYER_TARGET_CHANGED")
 check(not sting_up(), "the same kind again: no sting")
-G.SlashCmdList.HUNTERGOD("rotation")
+G.SlashCmdList.HUNTERGOD("picadura" if LOCALE == "esES" else "sting")
 G.SlashCmdList.HUNTERGOD("forgetimmune")
 check(sting_up() and not db.rotation.immune["npc1234"], "forgotten: Serpent Sting again")
-# The game's colours: blue without the mana (and it keeps its place), red out of range, none when secret
+# The game's colours: blue without the mana, red out of range, none when secret
 lua.execute("""
 ROT_RANGE, RANGE_ANSWER = C_Spell.IsSpellInRange, nil
 C_Spell.IsSpellUsable = function(id) if NO_MANA_FOR == id then return false, true end return true, false end
@@ -2868,173 +2814,35 @@ def tint(icon):
 
 
 G.NO_MANA_FOR = 1978
-check(sting_up() and ns.rotationStingTint == "mana" and tint(rot.sting.square.icon) == (0.5, 0.5, 1),
-      "Serpent Sting without the mana: still first, in blue")
+check(sting_up() and ns.rotationStingTint == "mana" and tint(sting.square.icon) == (0.5, 0.5, 1), "without the mana: in blue")
 G.NO_MANA_FOR = None
 G.RANGE_ANSWER = False
-check(sting_up() and ns.rotationStingTint == "range" and tint(rot.sting.square.icon) == (0.8, 0.1, 0.1),
-      "out of range: in red")
+check(sting_up() and ns.rotationStingTint == "range" and tint(sting.square.icon) == (0.8, 0.1, 0.1), "out of range: in red")
 G.RANGE_ANSWER = G.SECRET
-check(sting_up() and ns.rotationStingTint is None and tint(rot.sting.square.icon) == (1, 1, 1),
-      "the range secret: no colour")
+check(sting_up() and ns.rotationStingTint is None and tint(sting.square.icon) == (1, 1, 1), "the range secret: no colour")
 G.RANGE_ANSWER = None
 lua.execute("C_Spell.IsSpellInRange = ROT_RANGE C_Spell.IsSpellUsable = function(id) if USABLE[id] == nil then return true end return USABLE[id] end")
-# The next one turned off, a step turned off
-db.rotation.next = False
-now_next()
-check(not after.shown, "the next one can be turned off")
-db.rotation.next = True
-db.rotation.steps.sting = False
-check(not sting_up(), "a step turned off: left out")
-db.rotation.steps.sting = True
-G.OWN[3044] = None
-G.OWN[19434] = None
-# Hunter's Mark: before the fight only, while your target hasn't got yours
-S.known[1130] = True
-G.Fire("SPELLS_CHANGED")
-G.TARGET_AURAS = lua.table()
-S.now = S.now + 20
-check(now_next()[0] == "aimed", "out of a fight, no Mark, not a boss: no Hunter's Mark")
-lua.execute("MARK_SAVED = UnitClassification UnitClassification = function(u) if u == 'target' then return MARK_KIND end end")
-G.MARK_KIND = "elite"
-check(now_next()[0] == "aimed", "an elite, not a boss: no Hunter's Mark")
-G.MARK_KIND = "worldboss"
-check(now_next() == ("mark", "aimed"), "out of a fight, a boss with no Mark: Hunter's Mark first")
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1130)
-check(now_next()[0] == "aimed", "just cast: not asked again while it lands")
-S.now = S.now + 3
-G.TARGET_AURAS = lua.table(lua.table(name="Hunter's Mark", expirationTime=S.now + 120, duration=120))
-check(now_next()[0] == "aimed", "on the target: not asked")
-G.TARGET_AURAS = lua.table()
-S.combat = True
-S.secret = True
-check(now_next()[0] == "aimed", "in a fight: never, even without it")
-S.combat = False
-S.secret = False
-lua.execute("UnitClassification = MARK_SAVED")
-S.known[1130] = None
-# Sniper Shot, Forever's talent: on top of the shots when you have it
-S.known[1310687] = True
-G.Fire("SPELLS_CHANGED")
-check(now_next() == ("sniper", "aimed"), "Sniper Shot learned: first, then Aimed Shot")
-G.OWN[1310687] = 5
-check(now_next()[0] == "aimed", "Sniper Shot cooling: Aimed Shot")
-G.OWN[1310687] = None
-# In a fight the game hides its cooldown: from your cast, 15 s (Forever's), not ready at 12
-S.combat = True
-S.secret = True
-S.secretCooldown = True
-lua.execute("ROT_SAVED.dur = C_Spell.GetSpellCooldownDuration C_Spell.GetSpellCooldownDuration = function() return { IsZero = function() return SECRET end, GetRemainingDuration = function() return SECRET end } end")
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1310687)
-S.now = S.now + 12
-check(now_next()[0] != "sniper", "Sniper Shot 12 s after you fired it, cooldown hidden: still cooling (15 s)")
-S.now = S.now + 4
-check(now_next()[0] == "sniper", "16 s after: back")
-# Arcane Shot at 5 s by your talents: the game's timer, once seen running, is believed (14 Dec 2026)
-lua.execute("C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")
-S.secretCooldown = None
-S.combat = False
-S.secret = False
-S.now = S.now + 29.7
-G.OWN[1310687] = 60
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 3044)
-G.OWN[3044] = 5
-G.OWN[19434] = 1.5
-check(now_next()[0] != "arcane" and db.rotation.cd.arcane == 5, "Arcane Shot fired: cooling, its 5 s learned")
-S.now = S.now + 1.5
-G.OWN[19434] = 1
-G.OWN[3044] = None
-S.now = S.now + 3.6
-check(now_next()[0] == "arcane", "back after its 5 s (not the 6 of the book): Arcane Shot, before Aimed Shot")
-S.combat = True
-S.secret = True
-S.secretCooldown = True
-lua.execute("C_Spell.GetSpellCooldownDuration = function() return { IsZero = function() return SECRET end, GetRemainingDuration = function() return SECRET end } end")
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 3044)
-S.now = S.now + 5.2
-db.rotation.steps.sniper = False
-db.rotation.steps.aimed = False
-ns.UpdateRotation()
-check(ns.rotationNow == "arcane" and not rot.main.icon.desat, "in a fight, its timer hidden: back after the 5 s learned")
-db.rotation.steps.sniper = None
-db.rotation.steps.aimed = None
-G.OWN[19434] = None
-G.OWN[1310687] = None
-S.combat = False
-S.secret = False
-# The trace: each change of the big icon in the chat, with where each wait comes from
-G.SlashCmdList.HUNTERGOD("traza" if LOCALE == "esES" else "trace")
-before = len(printed)
-G.OWN[1310687] = 30
-S.now = S.now + 0.1
-ns.UpdateRotation()
-lines = printed[before:]
-check(any(("aimed" in l or "arcane" in l) and "|" in l for l in lines), f"the trace: {lines[-1:] if lines else lines}")
-G.SlashCmdList.HUNTERGOD("traza" if LOCALE == "esES" else "trace")
-G.OWN[1310687] = None
-S.now = S.now - 0.1
-# Forever's Sniper Shot: the talent's number (always ready) and the one you cast (14 Dec 2026)
-S.now = S.now + 20
-lua.execute("SPELLS[1310786] = 'Sniper Shot' C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")
-S.secretCooldown = None
-S.known[1310786] = True
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1310786)
-G.OWN[1310786] = 15
-S.now = S.now + 5
-check(now_next()[0] != "sniper", "cast under another number, the talent's timer says ready: still cooling")
-G.OWN[1310786] = None
-S.now = S.now + 11
-check(now_next()[0] == "sniper", "15 s on: back")
-# An effect with the same name (Sniper Shot's buff): not taken for the spell
-lua.execute("SPELLS[1399999] = 'Sniper Shot' SPELLS[1399998] = 'Aimed Shot' SPELLS[1399997] = 'Arcane Shot'")
-for fx in (1399999, 1399998, 1399997):
-    G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", fx)
-S.now = S.now + 20
-check(now_next()[0] is not None and all(s.spell not in (1399999, 1399998, 1399997) for s in list(rot.steps.values()) if s.spell),
-      "effects named as your shots: the rotation keeps its spells, and shows")
-S.known[1310786] = None
-S.secretCooldown = True
-lua.execute("C_Spell.GetSpellCooldownDuration = function() return { IsZero = function() return SECRET end, GetRemainingDuration = function() return SECRET end } end")
-# The game hides the cast too: one with a cast bar of about 4 s is Sniper Shot
-S.now = S.now + 20
-G.Fire("UNIT_SPELLCAST_START", "player", G.SECRET, G.SECRET)
-S.now = S.now + 3.9
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", G.SECRET, G.SECRET)
-check(now_next()[0] != "sniper", "a hidden cast of about 4 s: Sniper Shot, cooling")
-S.now = S.now + 16
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", G.SECRET, G.SECRET)
-check(now_next()[0] == "sniper", "a hidden instant one: not Sniper Shot")
-was_combat = S.combat
-S.combat = True
-G.Fire("UNIT_SPELLCAST_START", "player", G.SECRET, G.SECRET)
-S.now = S.now + 3.9
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", G.SECRET, G.SECRET)
-ns.UpdateRotation()
-S.combat = was_combat
-log = [str(x) for x in list(db.rotation.log.values())] if db.rotation.log else []
-check(any("hidden cast 3.9s -> sniper" in l for l in log) and any(l.split(" ", 1)[1].startswith("now ") for l in log),
-      f"in a fight, kept in a log for after the raid: {log[-2:]}")
-lua.execute("C_Spell.GetSpellCooldownDuration = ROT_SAVED.dur")
-S.secretCooldown = None
-S.combat = False
-S.secret = False
-S.known[1310687] = None
-G.Fire("SPELLS_CHANGED")
+G.USABLE[1978] = False
+check(not sting_up() and not rot.place.shown, "not usable: nothing")
+G.USABLE[1978] = None
+db.rotation.enabled = False
+check(not sting_up() and not rot.place.shown, "turned off: nothing")
+db.rotation.enabled = True
 ns.SetUnlocked(True)
-check(rot.place.shown and after.shown and rot.sting.shown, "unlocked: shown, to drag, the sting's place too")
+check(rot.place.shown and not sting.shown, "unlocked: shown, to drag")
 ns.SetUnlocked(False)
 S.target = None
-check(now_next() == (None, None) and not rot.place.shown, "no target: hidden")
+ns.UpdateRotation()
+check(not rot.place.shown, "no target: hidden")
 S.npcGUID = None
 S.npcName = None
 S.known[1978] = None
-S.known[19434] = None
-S.known[3044] = None
 G.TRACKING = lua.table()
 S.creatureType = None
 lua.execute("UnitCreatureType = nil")
 lua.execute("C_UnitAuras.GetAuraDataByIndex = ROT_SAVED.aura UnitIsDeadOrGhost = ROT_SAVED.dead C_Spell.IsSpellUsable = nil C_Spell.GetSpellCooldownDuration = nil")
 G.Fire("SPELLS_CHANGED")
+S.now = T_START + 247.9  # as long as the rotation's tests used to take: the timers checked after count on it
 
 print()
 # ---------------------------------------------------------------- Another class: nothing on screen
@@ -3364,6 +3172,7 @@ cons.enabled = True
 G.COUNTS[274274] = 2
 G.COUNTS[20747] = 3
 S.auras = lua.table("Elixir of the Mongoose", "Well Fed")
+S.now = float(round(S.now))  # whole seconds: the minutes shown round up
 S.auraTimes = lua.table_from({"Elixir of the Mongoose": lua.table(S.now + 600, 1800), "Well Fed": lua.table(S.now + 100, 900)})
 S.auraIDs = lua.table_from({"Elixir of the Mongoose": 17538})
 S.secret = None

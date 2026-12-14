@@ -1,3 +1,7 @@
+# 1.12.0
+
+- The shot rotation is gone (Hunter's Mark, Sniper Shot, Aimed Shot, Arcane Shot): play them from your action bar. What's left is Serpent Sting on your target, now in the icon's own place and size: in colour with a blinking red frame when it's time to cast it, in grey with the seconds left while it's on. Your target's tracking stays to its left. Same switch in the Combat tab; `/huntergod sting` says how it stands.
+
 # 1.11.17
 
 - Serpent Sting's icon now stays in its place: in colour with the blinking red frame when it's time to cast it, in grey with the seconds it has left while it's on your target (it used to vanish when the addon knew the sting was on).

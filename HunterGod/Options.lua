@@ -675,24 +675,15 @@ local function Build()
 	y = Section(page, y, L.SEC_THREAT)
 	y = Check(page, y, L.OPT_THREAT, function() return range.threat end, function(v) range.threat = v ns.UpdateThreat() end)
 	y = Slider(page, y, L.OPT_THREAT_PCT, 50, 100, 5, function() return range.threatPct end, function(v) range.threatPct = v ns.UpdateThreat() end)
-	-- The rotation, by priority: each step with its switch
+	-- Serpent Sting on your target (what's left of the rotation)
 	local rotation = db.rotation
 	y = Section(page, y, L.ROTATION_NAME)
 	y = Check(page, y, L.OPT_ROTATION, function() return rotation.enabled end,
-		function(v) rotation.enabled = v ns.StyleRotation() end, SpellIcon(19434, "Interface\\Icons\\INV_Spear_07"))
+		function(v) rotation.enabled = v ns.StyleRotation() end, SpellIcon(1978))
 	y = Slider(page, y, L.OPT_ROTATION_SIZE, 30, 100, 2, function() return rotation.size end,
 		function(v) rotation.size = v ns.StyleRotation() end)
-	y = Check(page, y, L.OPT_ROTATION_NEXT, function() return rotation.next end,
-		function(v) rotation.next = v ns.StyleRotation() end)
 	y = Check(page, y, L.OPT_ROTATION_TRACK, function() return rotation.track end,
 		function(v) rotation.track = v ns.StyleRotation() end, SpellIcon(1494))
-	for i, step in ipairs(ns.ROTATION_STEPS) do
-		local name = SpellName(step.ids[1]) or step.key
-		local text = format(step.key == "sting" and L.ROTATION_STEP_STING or step.key == "mark" and L.ROTATION_STEP_MARK
-			or L.ROTATION_STEP_CD, name)
-		y = Check(page, y, format(L.OPT_ROTATION_STEP, i, text), function() return rotation.steps[step.key] ~= false end,
-			function(v) rotation.steps[step.key] = v ns.StyleRotation() end, SpellIcon(step.ids[1]))
-	end
 	local rotationHint = Text(page, "GameFontHighlightSmall", MUTED)
 	rotationHint:SetPoint("TOPLEFT", 10, y - 6)
 	rotationHint:SetWidth(PAGE_WIDTH - 20)
