@@ -298,7 +298,7 @@ local function DressCover(button, parent)
 	end
 end
 
-local function StingCovers(parent)
+local function StingCovers(parent, holder)
 	local covers = {}
 	if not (CustomAuraContainerAuraProcessingPolicy and C_UnitAuras) then return covers end
 	local ids = {}
@@ -308,15 +308,15 @@ local function StingCovers(parent)
 		{ key = "HunterGodStingShort", filters = { maxDuration = STING_COVER_MAX } },
 	}
 	for n, layer in ipairs(layers) do
-		local ok, box = pcall(CreateFrame, "AuraContainer", nil, parent, "CustomAuraContainerTemplate")
+		local ok, box = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
 		if ok and box then
-			box:SetAllPoints(parent)
-			box:SetFrameLevel(parent:GetFrameLevel() + 5 + n)
-			box:SetEnabled(false)
+			box:SetAllPoints(holder)
+			box:SetFrameLevel(holder:GetFrameLevel() + n)
+			box:SetEnabled(true)
 			box:SetAuraProcessingPolicy(CustomAuraContainerAuraProcessingPolicy.None)
 			if pcall(box.AddAuraSlot, box, layer.key, "HARMFUL|PLAYER", {
 				candidateFilters = layer.filters,
-				initializeFrame = function(button) DressCover(button, parent) end,
+				initializeFrame = function(button) DressCover(button, holder) end,
 			}) then
 				box:SetUnit("target")
 				covers[#covers + 1] = box
@@ -415,13 +415,23 @@ local function UpdateRotation()
 		Sweep(sting.square, stingStep, stingWait, max(StingSeconds(), stingWait), now)
 	end
 	sting.alert:SetShown(stingUp)
-	for _, cover in ipairs(sting.covers) do pcall(cover.SetEnabled, cover, true) end
 	sting:Show()
+end
+
+-- The game's covers are protected: the game lets them (and what holds them) come and go only out
+-- of combat, and counts every try in a fight against the addon (16 Dec 2026: 45568 "interface
+-- actions failed" when they hung from the icon, shown and hidden every tick). They hang from
+-- UIParent over the icon, shown while the sting is on, and are left alone in a fight: with no sting
+-- of yours on the target they draw nothing
+local function SyncCovers()
+	if not sting or not sting.holder or InCombatLockdown() then return end
+	sting.holder:SetShown(db.enabled and ns.IsHunter() and not ns.unlocked or false)
 end
 
 function ns.UpdateRotation()
 	UpdateRotation()
 	SyncButton()
+	SyncCovers()
 end
 
 function ns.StyleRotation()
@@ -531,7 +541,12 @@ events:SetScript("OnEvent", function(self, event, unit, a2, a3)
 		fade:SetToAlpha(0.15)
 		fade:SetDuration(0.4)
 		sting.alert.blink:Play()
-		sting.covers = StingCovers(sting)
+		sting.holder = CreateFrame("Frame", "HunterGodRotationStingCovers", UIParent)
+		sting.holder:SetAllPoints(place)
+		sting.holder:SetFrameStrata("MEDIUM")
+		sting.holder:SetFrameLevel(sting:GetFrameLevel() + 5)
+		sting.holder:Hide()
+		sting.covers = StingCovers(sting, sting.holder)
 		sting:Hide()
 		-- The tracking for your target: half its size, to its left (fixed: the click button over it
 		-- hangs from it, and that can't move in a fight)

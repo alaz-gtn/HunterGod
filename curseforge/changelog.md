@@ -1,3 +1,7 @@
+# 1.12.1
+
+- Fixed "Interface actions failed because of this AddOn": the Serpent Sting icon touched the game's protected aura covers every moment of a fight. They now hang apart, over the icon, and are only shown or hidden out of combat.
+
 # 1.12.0
 
 - The shot rotation is gone (Hunter's Mark, Sniper Shot, Aimed Shot, Arcane Shot): play them from your action bar. What's left is Serpent Sting on your target, now in the icon's own place and size: in colour with a blinking red frame when it's time to cast it, in grey with the seconds left while it's on. Your target's tracking stays to its left. Same switch in the Combat tab; `/huntergod sting` says how it stands.

@@ -2718,9 +2718,33 @@ check(sting_up() and rot.place.shown and sting.square.icon.tex == 1978 and G.raw
 check(sting.alert.shown and G.rawequal(sting.alert.parent, sting) and sting.alert.blink.playing and sting.alert.red.color[1] == 1,
       "to cast: a red frame round it, blinking")
 covers = [c for c in G.FRAMES.values() if c.kind == "AuraContainer" and c.slot and str(c.slot.key).startswith("HunterGodSting")]
-check(len(covers) == 2 and all(c.unit == "target" and c.slot.filter == "HARMFUL|PLAYER" and G.rawequal(c.parent, sting) for c in covers)
+holder = sting.holder
+check(len(covers) == 2 and all(c.unit == "target" and c.slot.filter == "HARMFUL|PLAYER" and G.rawequal(c.parent, holder) for c in covers)
       and covers[0].slot.opts.candidateFilters.includeSpellIDs[1978] and covers[1].slot.opts.candidateFilters.maxDuration == 21,
       "the game draws your sting on the target over its icon: by number, and any short debuff of yours")
+check(holder.shown and G.rawequal(holder.parent, G.UIParent), "the covers hang from UIParent, shown out of combat")
+# In a fight nothing of the game's protected covers is touched (16 Dec: 45568 interface actions failed)
+S.combat = True
+G.Fire("PLAYER_REGEN_DISABLED")
+lua.execute("local h = ... TOUCHED = false for _, k in ipairs({'Show', 'Hide', 'SetShown'}) do local f = h[k] h[k] = function(...) TOUCHED = true return f(...) end end", holder)
+for c in covers:
+    lua.execute("local c = ... local f = c.SetEnabled c.SetEnabled = function(...) TOUCHED = true return f(...) end", c)
+S.target = None
+ns.UpdateRotation()
+S.target = lua.table(hostile=True)
+ns.UpdateRotation()
+db.rotation.enabled = False
+ns.UpdateRotation()
+db.rotation.enabled = True
+ns.UpdateRotation()
+check(not G.TOUCHED and holder.shown, "in a fight the covers are left alone, whatever the icon does")
+S.combat = False
+G.Fire("PLAYER_REGEN_ENABLED")
+db.rotation.enabled = False
+ns.UpdateRotation()
+check(not holder.shown, "turned off, out of combat: the covers go")
+db.rotation.enabled = True
+ns.UpdateRotation()
 # Your target's tracking, to its left
 track = rot.track
 G.SPELLS[19884] = "Track Undead"
