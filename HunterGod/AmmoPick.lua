@@ -1,13 +1,14 @@
 local _, ns = ...
 local L = ns.L
 
--- Two icons for the ammo in your bags (asked 12 Dec 2026): a click equips that one, and the one
--- you have on gets a gold frame. The icons are the game's secure buttons themselves (using ammo
+-- An icon for each kind of ammo in your bags your weapon shoots (asked 12 Dec 2026, two at first;
+-- 16 Dec: all of them, a third kind was left out): a click equips that one, and the one you have on
+-- gets a gold frame. The icons are the game's secure buttons themselves (using ammo
 -- from the bags equips it), so a click works in a fight too; but the game doesn't let addons show,
 -- hide or change them then, so which two they are is settled out of combat
 local AMMO_SLOT = INVSLOT_AMMO or 0
 local PROJECTILE_CLASS = Enum.ItemClass and Enum.ItemClass.Projectile or 6
-local SIZE, GAP, MAX = 36, 8, 2
+local SIZE, GAP, MAX = 36, 8, 10
 local EQUIPPED, PLAIN = { 1, 0.82, 0 }, { 0, 0, 0 }
 
 local GetItemInfoInstant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant

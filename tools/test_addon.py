@@ -3242,12 +3242,12 @@ IsInRaid, C_Item.GetItemCount, GetWeaponEnchantInfo = CONS_SAVED.raid, CONS_SAVE
 G.auras, G.auraTimes, G.auraIDs = CONS_SAVED.auras, CONS_SAVED.times, CONS_SAVED.ids
 """)
 
-# Two ammo icons: a click equips one, the one on has a gold frame
+# Ammo icons: a click equips one, the one on has a gold frame
 lua.execute("""
 PICK_SAVED = { count = C_Item.GetItemCount, ranged = G.ranged, ammo = G.ammoID, bags = G.bags }
 C_Item.GetItemCount = function(id) for _, it in ipairs(G.bags[0] or {}) do if it[1] == id then return it[2] end end return 0 end
 G.ranged, G.ammoID = 2504, 2515
-G.bags = { [0] = { { 2515, 200 }, { 3030, 400 }, { 2512, 50 }, { 159, 5 } } }
+G.bags = { [0] = { { 2515, 200 }, { 3030, 400 }, { 2512, 50 }, { 2516, 1000 }, { 159, 5 } } }
 """)
 pick = G.NAMED["HunterGodAmmoPick"]
 G.Fire("BAG_UPDATE_DELAYED")
@@ -3255,7 +3255,8 @@ check(not pick.shown, "ammo icons: off until you want them")
 db.lowAmmo.pick = True
 G.Fire("BAG_UPDATE_DELAYED")
 p1, p2, p3 = G.NAMED["HunterGodAmmoPick1"], G.NAMED["HunterGodAmmoPick2"], G.NAMED["HunterGodAmmoPick3"]
-check(pick.shown and p1.shown and p2.shown and p3 is None, "two icons, no more")
+check(pick.shown and p1.shown and p2.shown and p3 and p3.shown and p3.itemID == 2512 and G.NAMED["HunterGodAmmoPick4"] is None,
+      "an icon for each kind of arrow (16 Dec: a third kind was left out), not the bullets")
 check(p1.itemID == 2515 and p2.itemID == 3030 and p1.attrs["item1"] == "item:2515" and p2.attrs["item1"] == "item:3030",
       f"the one on first, then the most: {p1.itemID}, {p2.itemID}")
 check(p1.attrs["type1"] == "item" and p1.count.text == 200 and p2.count.text == 400, "a click uses it (equips it); the counts under them")

@@ -1,3 +1,7 @@
+# 1.12.2
+
+- Ammo icons: one for each kind of ammo in your bags that your weapon shoots (up to ten), not just two.
+
 # 1.12.1
 
 - Fixed "Interface actions failed because of this AddOn": the Serpent Sting icon touched the game's protected aura covers every moment of a fight. They now hang apart, over the icon, and are only shown or hidden out of combat.

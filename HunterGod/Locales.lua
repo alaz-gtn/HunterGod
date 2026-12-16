@@ -305,7 +305,7 @@ local L = {
 	CONSUMABLE_CLICK = "Click: use it",
 	CONSUMABLE_CLICK_WEAPON = "Click: put it on your main hand",
 	AMMO_PICK = "Ammo to equip",
-	OPT_AMMO_PICK = "Two icons for the ammo in your bags: a click equips it, the one on has a gold frame",
+	OPT_AMMO_PICK = "An icon for each kind of ammo in your bags your weapon shoots: a click equips it, the one on has a gold frame",
 	AMMO_PICK_CLICK = "Click: equip it",
 	AMMO_PICK_ON = "Equipped",
 	CONSUMABLE_NONE = "none in bags",
@@ -648,7 +648,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.CONSUMABLE_CLICK = "Clic: usarlo"
 	L.CONSUMABLE_CLICK_WEAPON = "Clic: ponerlo en el arma de mano"
 	L.AMMO_PICK = "Munición para equipar"
-	L.OPT_AMMO_PICK = "Dos iconos de la munición de tus bolsas: un clic la equipa, la puesta lleva marco dorado"
+	L.OPT_AMMO_PICK = "Un icono por cada munición de tus bolsas que dispara tu arma: un clic la equipa, la puesta lleva marco dorado"
 	L.AMMO_PICK_CLICK = "Clic: equiparla"
 	L.AMMO_PICK_ON = "Equipada"
 	L.CONSUMABLE_NONE = "no tienes"
