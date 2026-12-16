@@ -3,13 +3,14 @@ local L = ns.L
 
 -- An icon for each kind of ammo in your bags your weapon shoots (asked 12 Dec 2026, two at first;
 -- 16 Dec: all of them, a third kind was left out): a click equips that one, and the one you have on
--- gets a gold frame. The icons are the game's secure buttons themselves (using ammo
+-- gets a gold frame outside. The inner frame has the ammo's quality colour (16 Dec: to tell green
+-- from purple). The icons are the game's secure buttons themselves (using ammo
 -- from the bags equips it), so a click works in a fight too; but the game doesn't let addons show,
 -- hide or change them then, so which two they are is settled out of combat
 local AMMO_SLOT = INVSLOT_AMMO or 0
 local PROJECTILE_CLASS = Enum.ItemClass and Enum.ItemClass.Projectile or 6
 local SIZE, GAP, MAX = 36, 8, 10
-local EQUIPPED, PLAIN = { 1, 0.82, 0 }, { 0, 0, 0 }
+local EQUIPPED = { 1, 0.82, 0 }
 
 local GetItemInfoInstant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
 local GetItemIconByID = C_Item and C_Item.GetItemIconByID or GetItemIcon
@@ -21,6 +22,26 @@ local fighting = false
 local group = CreateFrame("Frame", "HunterGodAmmoPick", UIParent)
 group:SetSize(SIZE, SIZE)
 group:Hide()
+
+-- The colour of its quality (white, green, blue, purple...)
+local function QualityColor(id)
+	local q = C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(id)
+	if q == nil then q = select(3, GetItemInfo(id)) end
+	if type(q) ~= "number" or ns.IsSecret(q) then return 1, 1, 1 end
+	local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+	if c then return c.r, c.g, c.b end
+	if C_Item and C_Item.GetItemQualityColor then
+		local r, g, b = C_Item.GetItemQualityColor(q)
+		if r then return r, g, b end
+	end
+	return 1, 1, 1
+end
+
+local function Paint(b, on)
+	b.frame:SetColorTexture(QualityColor(b.itemID))
+	b.on:SetColorTexture(EQUIPPED[1], EQUIPPED[2], EQUIPPED[3], 1)
+	b.on:SetShown(b.itemID == on)
+end
 
 local function Count(id)
 	local get = C_Item and C_Item.GetItemCount or GetItemCount
@@ -73,7 +94,11 @@ local function Button(i)
 	b:SetPoint("LEFT", (i - 1) * (SIZE + GAP), 0)
 	b:RegisterForClicks("AnyUp", "AnyDown")
 	b:SetAttribute("type1", "item")
-	b.frame = b:CreateTexture(nil, "BACKGROUND")
+	b.on = b:CreateTexture(nil, "BACKGROUND", nil, -2)
+	b.on:SetPoint("TOPLEFT", -5, 5)
+	b.on:SetPoint("BOTTOMRIGHT", 5, -5)
+	b.on:Hide()
+	b.frame = b:CreateTexture(nil, "BACKGROUND", nil, -1)
 	b.frame:SetPoint("TOPLEFT", -2, 2)
 	b.frame:SetPoint("BOTTOMRIGHT", 2, -2)
 	b.icon = b:CreateTexture(nil, "ARTWORK")
@@ -99,8 +124,7 @@ function ns.UpdateAmmoPick()
 		for _, b in ipairs(buttons) do
 			if b.itemID then
 				b.count:SetText(Count(b.itemID))
-				local c = b.itemID == on and EQUIPPED or PLAIN
-				b.frame:SetColorTexture(c[1], c[2], c[3], 1)
+				Paint(b, on)
 			end
 		end
 		return
@@ -114,8 +138,7 @@ function ns.UpdateAmmoPick()
 		b:SetAttribute("item1", "item:" .. kind.id)
 		b.icon:SetTexture(GetItemIconByID(kind.id) or "Interface\\Icons\\INV_Ammo_Arrow_02")
 		b.count:SetText(kind.count)
-		local c = kind.id == on and EQUIPPED or PLAIN
-		b.frame:SetColorTexture(c[1], c[2], c[3], 1)
+		Paint(b, on)
 		b:Show()
 	end
 	for i = n + 1, #buttons do

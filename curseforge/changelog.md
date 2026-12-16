@@ -1,3 +1,7 @@
+# 1.12.3
+
+- Ammo icons framed in the ammo's quality colour (green, blue, purple...), so each kind is told apart; the one equipped keeps a gold frame around it.
+
 # 1.12.2
 
 - Ammo icons: one for each kind of ammo in your bags that your weapon shoots (up to ten), not just two.

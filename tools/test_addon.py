@@ -3248,6 +3248,9 @@ PICK_SAVED = { count = C_Item.GetItemCount, ranged = G.ranged, ammo = G.ammoID, 
 C_Item.GetItemCount = function(id) for _, it in ipairs(G.bags[0] or {}) do if it[1] == id then return it[2] end end return 0 end
 G.ranged, G.ammoID = 2504, 2515
 G.bags = { [0] = { { 2515, 200 }, { 3030, 400 }, { 2512, 50 }, { 2516, 1000 }, { 159, 5 } } }
+PICK_SAVED.quality, PICK_SAVED.colors = C_Item.GetItemQualityByID, ITEM_QUALITY_COLORS
+C_Item.GetItemQualityByID = function(id) if id == 3030 then return 4 end if id == 2515 then return 2 end return 1 end
+ITEM_QUALITY_COLORS = { [1] = { r = 1, g = 1, b = 1 }, [2] = { r = 0.12, g = 1, b = 0 }, [4] = { r = 0.64, g = 0.21, b = 0.93 } }
 """)
 pick = G.NAMED["HunterGodAmmoPick"]
 G.Fire("BAG_UPDATE_DELAYED")
@@ -3260,6 +3263,9 @@ check(pick.shown and p1.shown and p2.shown and p3 and p3.shown and p3.itemID == 
 check(p1.itemID == 2515 and p2.itemID == 3030 and p1.attrs["item1"] == "item:2515" and p2.attrs["item1"] == "item:3030",
       f"the one on first, then the most: {p1.itemID}, {p2.itemID}")
 check(p1.attrs["type1"] == "item" and p1.count.text == 200 and p2.count.text == 400, "a click uses it (equips it); the counts under them")
+check(p1.on.shown and not p2.on.shown and not p3.on.shown, "the one on: a gold frame outside")
+check(p1.frame.color[2] == 1 and p1.frame.color[3] == 0 and p2.frame.color[1] == 0.64 and p3.frame.color[3] == 1,
+      "each in its quality's colour: green, purple, white (16 Dec: to tell them apart)")
 S.ammoID = 3030
 G.Fire("PLAYER_REGEN_DISABLED")
 G.Fire("UNIT_INVENTORY_CHANGED", "player")
@@ -3277,6 +3283,7 @@ db.lowAmmo.pick = False
 G.Fire("PLAYER_ENTERING_WORLD")
 lua.execute("""
 C_Item.GetItemCount, G.ranged, G.ammoID, G.bags = PICK_SAVED.count, PICK_SAVED.ranged, PICK_SAVED.ammo, PICK_SAVED.bags
+C_Item.GetItemQualityByID, ITEM_QUALITY_COLORS = PICK_SAVED.quality, PICK_SAVED.colors
 """)
 
 check(not blocked, f"nothing secure touched in a fight (the game blocks it): {blocked}")
