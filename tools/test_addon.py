@@ -3249,7 +3249,10 @@ C_Item.GetItemCount = function(id) for _, it in ipairs(G.bags[0] or {}) do if it
 G.ranged, G.ammoID = 2504, 2515
 G.bags = { [0] = { { 2515, 200 }, { 3030, 400 }, { 2512, 50 }, { 2516, 1000 }, { 159, 5 } } }
 PICK_SAVED.quality, PICK_SAVED.colors = C_Item.GetItemQualityByID, ITEM_QUALITY_COLORS
-C_Item.GetItemQualityByID = function(id) if id == 3030 then return 4 end if id == 2515 then return 2 end return 1 end
+PICK_SAVED.info, PICK_SAVED.ginfo = C_Item.GetItemInfo, GetItemInfo
+GetItemInfo = nil  -- Forever has none (17 Dec: the icons broke on it)
+C_Item.GetItemInfo = function(id) if id == 2512 then return "Rough Arrow", nil, 1 end end
+C_Item.GetItemQualityByID = function(id) if id == 3030 then return 4 end if id == 2515 then return 2 end return nil end
 ITEM_QUALITY_COLORS = { [1] = { r = 1, g = 1, b = 1 }, [2] = { r = 0.12, g = 1, b = 0 }, [4] = { r = 0.64, g = 0.21, b = 0.93 } }
 """)
 pick = G.NAMED["HunterGodAmmoPick"]
@@ -3284,6 +3287,7 @@ G.Fire("PLAYER_ENTERING_WORLD")
 lua.execute("""
 C_Item.GetItemCount, G.ranged, G.ammoID, G.bags = PICK_SAVED.count, PICK_SAVED.ranged, PICK_SAVED.ammo, PICK_SAVED.bags
 C_Item.GetItemQualityByID, ITEM_QUALITY_COLORS = PICK_SAVED.quality, PICK_SAVED.colors
+C_Item.GetItemInfo, GetItemInfo = PICK_SAVED.info, PICK_SAVED.ginfo
 """)
 
 check(not blocked, f"nothing secure touched in a fight (the game blocks it): {blocked}")

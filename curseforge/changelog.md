@@ -1,3 +1,7 @@
+# 1.12.4
+
+- Fixed a Lua error in the ammo icons (AmmoPick.lua:29): Forever has no global GetItemInfo.
+
 # 1.12.3
 
 - Ammo icons framed in the ammo's quality colour (green, blue, purple...), so each kind is told apart; the one equipped keeps a gold frame around it.

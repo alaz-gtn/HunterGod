@@ -26,7 +26,9 @@ group:Hide()
 -- The colour of its quality (white, green, blue, purple...)
 local function QualityColor(id)
 	local q = C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(id)
-	if q == nil then q = select(3, GetItemInfo(id)) end
+	-- Forever has no global GetItemInfo (17 Dec 2026: "attempt to call a nil value")
+	local info = C_Item and C_Item.GetItemInfo or GetItemInfo
+	if q == nil and info then q = select(3, info(id)) end
 	if type(q) ~= "number" or ns.IsSecret(q) then return 1, 1, 1 end
 	local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
 	if c then return c.r, c.g, c.b end
