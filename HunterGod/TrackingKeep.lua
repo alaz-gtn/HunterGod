@@ -214,8 +214,15 @@ end
 
 -- Your target's tracking, on or off: its entry in the list ({ name, active, texture, spellID }).
 -- Nil when it has none you know, or the game won't say. In a fight too (the rotation shows it)
+-- Only with points in Improved Tracking, as the dungeon reminder (the same option; 20 Dec 2026:
+-- "I have no tracking talents, I don't want that")
+local function TalentOK()
+	local db = ns.db and ns.db.tracking
+	return not (db and db.onlyTalent) or (ns.HasImprovedTracking and ns.HasImprovedTracking()) or false
+end
+
 function ns.TargetTrack()
-	if not (UnitExists("target") and ns.IsHunter()) then return end
+	if not (UnitExists("target") and ns.IsHunter() and TalentOK()) then return end
 	local kind = UnitCreatureType and UnitCreatureType("target")
 	if not kind or IsSecret(kind) then return end
 	local spell = TrackFor(kind)
@@ -230,7 +237,7 @@ end
 -- Your target's tracking, when it's off: its entry in the list. Nil when there's none to show
 local function Match()
 	local db = ns.db and ns.db.tracking
-	if not (db and db.match and ns.IsHunter()) or InCombatLockdown() or Dead() then return end
+	if not (db and db.match and ns.IsHunter() and TalentOK()) or InCombatLockdown() or Dead() then return end
 	if not UnitExists("target") then return end
 	local enemy = UnitCanAttack and UnitCanAttack("player", "target")
 	if IsSecret(enemy) or not enemy then return end

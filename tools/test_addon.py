@@ -2778,6 +2778,16 @@ ns.UpdateRotation()
 check(track.shown and track.square.icon.tex == 77 and G.rawequal(track.parent, rot.place) and track.point[1] == "RIGHT"
       and track.point[3] == "LEFT" and track.width == db.rotation.size // 2, "an undead targeted: Track Undead to its left")
 check(track.square.edge.color[1] > 0.5 and track.alpha == 1, "not on: bright, with a red edge")
+TALENT_SAVED = {k: S.known[k] for k in (24293, 24294, 24295, 24296, 24297)}
+for k in TALENT_SAVED: S.known[k] = None
+ns.UpdateRotation()
+check(not track.shown and not rot.button.shown, "no points in Improved Tracking: no tracking icon (20 Dec: the user has none)")
+db.tracking.onlyTalent = False
+ns.UpdateRotation()
+check(track.shown, "unless you want it without the talent too")
+db.tracking.onlyTalent = True
+for k, v in TALENT_SAVED.items(): S.known[k] = v
+ns.UpdateRotation()
 button = rot.button
 check(button.shown and button.attrs["type1"] == "spell" and button.attrs["spell1"] == "Track Undead"
       and button.template == "SecureActionButtonTemplate", "out of combat a button over it: a click puts it on")

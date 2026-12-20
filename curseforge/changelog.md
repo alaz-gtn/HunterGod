@@ -1,3 +1,7 @@
+# 1.12.6
+
+- **Your target's tracking only with Improved Tracking**: the tracking icon beside Serpent Sting and the tracking button by the target's portrait now follow the same option as the dungeon reminder: only with points in Improved Tracking (on by default, in the Tracking section).
+
 # 1.12.5
 
 - **Range past 40 yards with Sniper Shot**: if you know Forever's Sniper Shot, its 45 yards are one more range step (40-45, then 45-100).
