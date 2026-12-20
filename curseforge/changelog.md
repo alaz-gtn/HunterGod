@@ -1,3 +1,8 @@
+# 1.12.7
+
+- **Serpent Sting's icon no longer turns into a trap**: in a fight the game draws your sting over the icon, and its fallback took in any short debuff of yours on the target (a trap, Concussive Shot, Wing Clip, Scatter Shot), so their icon showed in the sting's place. It now only takes in your poisons, which a sting is.
+- **No missing buffs or raid consumables in battlegrounds**: the row of buffs your group can give you and the raid consumables bars no longer show in battlegrounds or arenas, where the group is a raid too, even with their "also outside" options on.
+
 # 1.12.6
 
 - **Your target's tracking only with Improved Tracking**: the tracking icon beside Serpent Sting and the tracking button by the target's portrait now follow the same option as the dungeon reminder: only with points in Improved Tracking (on by default, in the Tracking section).

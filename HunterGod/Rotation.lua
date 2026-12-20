@@ -269,7 +269,9 @@ end
 -- on and the icon still showed"). In a fight the game hides your casts of it and the target's
 -- debuffs from addons, but draws them itself: while your target carries your sting, its icon goes
 -- on top, greyed, with the time it has left. Two layers, as the game may not match a hidden aura
--- by its number: by number, and any short debuff of yours (the Mark lasts minutes; a sting, 15 s)
+-- by its number: by number, and a short poison of yours (the Mark lasts minutes; a sting, 15 s).
+-- A poison, as any short debuff of yours took in your traps, Concussive Shot, Wing Clip or Scatter
+-- Shot, and their icon went over the sting's (20 Dec 2026: "a trap shows instead of the sting")
 local STING_COVER_MAX = 21
 local ALERT_WIDTH = 2 -- the blinking red frame round the sting (15 Dec 2026: to see it better)
 local function DressCover(button, parent)
@@ -303,24 +305,34 @@ local function StingCovers(parent, holder)
 	if not (CustomAuraContainerAuraProcessingPolicy and C_UnitAuras) then return covers end
 	local ids = {}
 	for _, id in ipairs(byKey.sting.ids) do ids[id] = true end
+	-- Each layer tries its filters in turn: should the game refuse the poison one, the short debuffs
+	-- as before, rather than no second layer at all
 	local layers = {
-		{ key = "HunterGodStingCover", filters = { includeSpellIDs = ids } },
-		{ key = "HunterGodStingShort", filters = { maxDuration = STING_COVER_MAX } },
+		{ key = "HunterGodStingCover", tries = { { includeSpellIDs = ids } } },
+		{ key = "HunterGodStingShort", tries = {
+			{ maxDuration = STING_COVER_MAX, includeDispelTypes = { Poison = true } },
+			{ maxDuration = STING_COVER_MAX },
+		} },
 	}
 	for n, layer in ipairs(layers) do
-		local ok, box = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
-		if ok and box then
+		for _, filters in ipairs(layer.tries) do
+			local ok, box = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
+			if not (ok and box) then break end
 			box:SetAllPoints(holder)
 			box:SetFrameLevel(holder:GetFrameLevel() + n)
 			box:SetEnabled(true)
 			box:SetAuraProcessingPolicy(CustomAuraContainerAuraProcessingPolicy.None)
 			if pcall(box.AddAuraSlot, box, layer.key, "HARMFUL|PLAYER", {
-				candidateFilters = layer.filters,
+				candidateFilters = filters,
 				initializeFrame = function(button) DressCover(button, holder) end,
 			}) then
 				box:SetUnit("target")
 				covers[#covers + 1] = box
+				break
 			end
+			-- Refused: this one stays out of the way
+			pcall(box.SetEnabled, box, false)
+			pcall(box.Hide, box)
 		end
 	end
 	return covers

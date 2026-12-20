@@ -232,9 +232,11 @@ end
 
 local function Wanted()
 	if not (db and db.enabled and ns.IsHunter()) then return false end
+	local inside, kind = IsInInstance()
+	-- Never in a battleground or arena: the group there is a raid too (20 Dec 2026)
+	if inside and (kind == "pvp" or kind == "arena") then return false end
 	if db.anywhere then return true end
 	if IsInRaid and IsInRaid() then return true end
-	local inside, kind = IsInInstance()
 	return inside == true and kind == "raid"
 end
 

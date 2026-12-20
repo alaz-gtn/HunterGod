@@ -8,6 +8,8 @@ local addonName, ns = ...
 -- buffs are left out: your addon reminds you of those already. A click asks for it in the group
 -- chat ("Missing Arcane Intellect"); the paladin's opens the blessings to pick which one to ask for.
 -- Out of combat only (the game hides other buffs in a fight, and that's when buffs are given).
+-- Never in a battleground or arena, not even with "also outside" (20 Dec 2026: the group there is
+-- a raid too, and the row came up in every battleground).
 -- The same file in every ...God addon: only the addon of your character's class draws it
 local CLASS_OF = { HunterGod = "HUNTER", MageGod = "MAGE", WarriorGod = "WARRIOR", PaladinGod = "PALADIN",
 	RogueGod = "ROGUE", PriestGod = "PRIEST", ShamanGod = "SHAMAN", WarlockGod = "WARLOCK", DruidGod = "DRUID" }
@@ -277,9 +279,11 @@ local function CreateMenu()
 	menu:Hide()
 end
 
+-- In a dungeon or raid; with "also outside", anywhere but a battleground or arena
 local function Where()
 	local inside, kind = IsInInstance()
-	return inside and (kind == "party" or kind == "raid")
+	if inside and (kind == "pvp" or kind == "arena") then return false end
+	return db.anywhere or (inside and (kind == "party" or kind == "raid")) or false
 end
 
 function ns.UpdateGroupNeeds()
@@ -293,7 +297,7 @@ function ns.UpdateGroupNeeds()
 				list[#list + 1] = { key = g.key, icon = SpellIcon(id), name = SpellName(id) or g.key, blessing = g.blessing }
 			end
 		end
-	elseif db.enabled and Mine() and IsInGroup and IsInGroup() and (db.anywhere or Where())
+	elseif db.enabled and Mine() and IsInGroup and IsInGroup() and Where()
 		and not (InCombatLockdown and InCombatLockdown()) then
 		local dead = UnitIsDeadOrGhost("player")
 		if IsSecret(dead) or not dead then list = Missing() end

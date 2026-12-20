@@ -2743,8 +2743,11 @@ check(sting.alert.shown and G.rawequal(sting.alert.parent, sting) and sting.aler
 covers = [c for c in G.FRAMES.values() if c.kind == "AuraContainer" and c.slot and str(c.slot.key).startswith("HunterGodSting")]
 holder = sting.holder
 check(len(covers) == 2 and all(c.unit == "target" and c.slot.filter == "HARMFUL|PLAYER" and G.rawequal(c.parent, holder) for c in covers)
-      and covers[0].slot.opts.candidateFilters.includeSpellIDs[1978] and covers[1].slot.opts.candidateFilters.maxDuration == 21,
-      "the game draws your sting on the target over its icon: by number, and any short debuff of yours")
+      and covers[0].slot.opts.candidateFilters.includeSpellIDs[1978] and covers[1].slot.opts.candidateFilters.maxDuration == 21
+      and covers[1].slot.opts.candidateFilters.includeDispelTypes.Poison is True
+      and len(list(covers[1].slot.opts.candidateFilters.includeDispelTypes.keys())) == 1,
+      "the game draws your sting on the target over its icon: by number, and a short poison of yours "
+      "(20 Dec: any short debuff of yours put a trap's icon there)")
 check(holder.shown and G.rawequal(holder.parent, G.UIParent), "the covers hang from UIParent, shown out of combat")
 # In a fight nothing of the game's protected covers is touched (16 Dec: 45568 interface actions failed)
 S.combat = True
@@ -3108,7 +3111,7 @@ local saved = { IsInInstance = IsInInstance, IsInGroup = IsInGroup, IsInRaid = I
   UnitIsUnit = UnitIsUnit, UnitClass = UnitClass, aura = C_UnitAuras.GetAuraDataByIndex, SendChatMessage = SendChatMessage,
   UnitIsDeadOrGhost = UnitIsDeadOrGhost, InCombatLockdown = InCombatLockdown, name = C_Spell.GetSpellName }
 G.needs = { party = {}, buffs = {}, inside = false, sent = {} }
-IsInInstance = function() return G.needs.inside, G.needs.inside and "party" or "none" end
+IsInInstance = function() return G.needs.inside, G.needs.inside and (G.needs.kind or "party") or "none" end
 IsInGroup = function() return #G.needs.party > 0 end
 IsInRaid = function() return G.needs.raid and true or false end
 UnitExists = function(u) local i = type(u) == "string" and (u:match("^party(%d)$") or u:match("^raid(%d+)$")) if i then return G.needs.party[tonumber(i)] ~= nil end return saved.UnitExists(u) end
@@ -3203,8 +3206,18 @@ db.groupNeeds.enabled = True
 N.inside = False
 db.groupNeeds.anywhere = True
 check(shown() == want, "with 'also outside': out in the world too")
-db.groupNeeds.anywhere = False
+# 20 Dec: the row came up in battlegrounds, where the group is a raid too
 N.inside = True
+for kind in ("pvp", "arena"):
+    N.kind = kind
+    db.groupNeeds.anywhere = True
+    check(shown() == [], f"in a battleground or arena ({kind}), even with 'also outside': nothing")
+    db.groupNeeds.anywhere = False
+    check(shown() == [], f"in a battleground or arena ({kind}): nothing")
+N.kind = "raid"
+check(shown() == want, "in a raid: the row")
+N.kind = None
+check(shown() == want, "back in a dungeon: the row again")
 N["class"] = "HUNTER" if me != "HUNTER" else "MAGE"
 check(shown() == [], "another class's character: this addon draws nothing")
 N["class"] = me
@@ -3267,6 +3280,28 @@ cons.anywhere = True
 G.INRAID = None
 ns.UpdateConsumables()
 check(panel.shown, "outside raids too, if you want")
+# 20 Dec: never in a battleground or arena, where the group is a raid too
+was_instance = S.instance
+for kind in ("pvp", "arena"):
+    S.instance = kind
+    ns.UpdateConsumables()
+    check(not panel.shown, f"in a battleground or arena ({kind}), even with 'outside raids too': no bars")
+    cons.anywhere = False
+    G.INRAID = True
+    ns.UpdateConsumables()
+    check(not panel.shown, f"in a battleground or arena ({kind}), in its raid group: no bars")
+    cons.anywhere = True
+    G.INRAID = None
+S.instance = "raid"
+G.INRAID = True
+cons.anywhere = False
+ns.UpdateConsumables()
+check(panel.shown, "in a raid: the bars again")
+cons.anywhere = True
+G.INRAID = None
+S.instance = was_instance
+ns.UpdateConsumables()
+check(panel.shown, "and out in the world with 'outside raids too'")
 cons.enabled = False
 ns.UpdateConsumables()
 check(not panel.shown and not any(b.shown for b in c), "turned off: nothing")
