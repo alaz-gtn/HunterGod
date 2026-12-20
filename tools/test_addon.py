@@ -149,6 +149,7 @@ C_Spell = {
     if G.secretRange then return SECRET end
     if spell == "Auto Shot" then return not G.autoBlocked and G.dist >= (G.autoMin or 8) and G.dist <= G.reach end
     if spell == "Raptor Strike" or spell == "Wing Clip" then return G.meleeLies or G.dist <= 5 end
+    if spell == "Sniper Shot" then return G.dist >= 8 and G.dist <= 45 end
   end,
   GetSpellInfo = function(spell) if spell == "Auto Shot" then return { name = spell, minRange = 8, maxRange = G.reach } end end,
   GetSpellName = function(id) return SPELLS[id] end,
@@ -696,6 +697,15 @@ check(range_at(27) == "25-28 " and rng.unit.text == "", f"by default the number 
 db.range.unitLabel = True
 check(range_at(38) == f"35-40 {yd}" and colour()[:2] == (0.6, 0.6), f"38 yd: out of range, grey: {rng.text.text}")
 check(range_at(150) == f"100+ {yd}", f"150 yd: {rng.text.text}")
+check(range_at(43) == f"40-100 {yd}", f"43 yd without Sniper Shot: {rng.text.text}")
+G.SPELLS[1310786] = "Sniper Shot"
+S.known[1310786] = True
+G.Fire("SPELLS_CHANGED")
+check(range_at(43) == f"40-45 {yd}" and range_at(50) == f"45-100 {yd}",
+      f"Sniper Shot known: its 45 yards are a step too (asked on CurseForge): {range_at(43)}, {range_at(50)}")
+S.known[1310786] = None
+G.Fire("SPELLS_CHANGED")
+check(range_at(43) == f"40-100 {yd}", "forgotten: gone")
 db.range.units = "meters"
 check(range_at(27) == f"23-26 {L.METERS}", f"in metres: {rng.text.text}")
 db.range.units = "yards"
@@ -1216,7 +1226,7 @@ meat30 = next(food_by[(1, l)] for l in range(25, 46) if (1, l) in food_by)
 fish18 = next(food_by[(2, l)] for l in range(17, 22) if (2, l) in food_by)
 meat5 = next(food_by[(1, l)] for l in range(1, 10) if (1, l) in food_by)
 bread30 = next(food_by[(4, l)] for l in range(25, 40) if (4, l) in food_by)
-S.pet = lua.table(level=35, diet=lua.table("Carne", "Pescado") if es else lua.table("Meat", "Fish"))
+S.pet = lua.table(level=35, happy=2, diet=lua.table("Carne", "Pescado") if es else lua.table("Meat", "Fish"))
 bags((meat5, 20), (fish18, 4), (bread30, 10), (meat30, 3), (meat30, 2))
 G.Fire("UNIT_PET", "player")
 G.RunTimers()
@@ -1261,6 +1271,19 @@ bags((bread30, 12), (meat30, 12))
 G.Fire("BAG_UPDATE_DELAYED")
 check(b1.shown and b1.food.id == meat30 and not G.NAMED["HunterGodPetFood2"].shown and bar.title.text == L.PET_FOOD,
       "a pet that only eats meat: the bread isn't shown")
+check(db.petFood.onlyHungry is True, "the food only while the pet isn't happy, by default (asked on CurseForge)")
+S.pet.happy = 3
+G.Fire("UNIT_POWER_UPDATE", "pet", "FOCUS")
+check(bar.shown, "other power changes: nothing done")
+G.Fire("UNIT_POWER_UPDATE", "pet", "HAPPINESS")
+check(not bar.shown, "the pet happy: no food bar")
+db.petFood.onlyHungry = False
+ns.UpdatePetFood()
+check(bar.shown, "always, if you want")
+db.petFood.onlyHungry = True
+S.pet.happy = 2
+G.Fire("UNIT_POWER_UPDATE", "pet", "HAPPINESS")
+check(bar.shown, "content, not happy: the bar again")
 S.pet.diet = lua.table()
 G.Fire("BAG_UPDATE_DELAYED")
 check(not bar.shown and ns.PetFoods() is None, "when the game doesn't say what it eats: nothing")

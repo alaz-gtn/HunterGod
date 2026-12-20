@@ -334,6 +334,7 @@ local L = {
 	OPT_MERCHANT = "Remind me at vendors",
 	OPT_PET_ON = "Pet food",
 	OPT_PET_BAR = "Show the food your pet eats",
+	OPT_PET_HUNGRY = "Only while your pet isn't happy",
 	OPT_HIDE_COMBAT = "Hide it in combat",
 	OPT_PET_LOW = "Warn below",
 	OPT_MINIMAP_BUTTON = "Minimap button",
@@ -677,6 +678,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_MERCHANT = "Recordármelo en los vendedores"
 	L.OPT_PET_ON = "Comida de la mascota"
 	L.OPT_PET_BAR = "Mostrar la comida que come tu mascota"
+	L.OPT_PET_HUNGRY = "Solo cuando tu mascota no está contenta"
 	L.OPT_HIDE_COMBAT = "Ocultarla en combate"
 	L.OPT_PET_LOW = "Avisar por debajo de"
 	L.OPT_MINIMAP_BUTTON = "Botón en el minimapa"

@@ -25,6 +25,9 @@ ns.RANGE_ITEMS = {
 -- one, 4 the long one; Tauren and Undead are a little shorter
 local INTERACT = { [3] = 8, [4] = 28 }
 local INTERACT_RACE = { Tauren = { [3] = 6, [4] = 25 }, Scourge = { [3] = 7, [4] = 27 } }
+-- Forever's Sniper Shot (a talent) reaches 45 yards (Wowhead): known, it's one more step past 40
+-- (asked on CurseForge, Dec 2026)
+local SNIPER_SHOT, SNIPER_YARDS = { 1310687, 1310785, 1310786 }, 45
 
 local db, frame, melee, plate
 -- Where the range and the aggro warning go when they aren't on the target's nameplate. You
@@ -84,6 +87,13 @@ local function BuildSteps()
 			stepsMissing = true
 		end
 	end
+	for _, id in ipairs(SNIPER_SHOT) do
+		if IsPlayerSpell and IsPlayerSpell(id) == true then
+			local name = SpellName(id)
+			if name then steps[#steps + 1] = { SNIPER_YARDS, spell = name } end
+			break
+		end
+	end
 	local race = select(2, UnitRace("player"))
 	for index, yards in pairs(INTERACT_RACE[race] or INTERACT) do
 		steps[#steps + 1] = { yards, interact = index }
@@ -94,6 +104,7 @@ local function BuildSteps()
 end
 
 local function CheckStep(step, unit)
+	if step.spell then return InRange(step.spell, unit) end
 	if step.item then
 		local check = C_Item and C_Item.IsItemInRange or IsItemInRange
 		return Answer(check(step.item, unit))
@@ -603,6 +614,7 @@ driver:RegisterEvent("PLAYER_LOGIN")
 driver:SetScript("OnEvent", function(self, event)
 	if event == "SPELLS_CHANGED" then
 		LearnNames()
+		BuildSteps() -- Sniper Shot learned or forgotten
 		return
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		wipe(estimate) -- a new target starts a new estimate

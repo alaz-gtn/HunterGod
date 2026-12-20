@@ -249,6 +249,12 @@ function ns.UpdatePetFood()
 		-- While the displays are unlocked an empty bar stands in, to be dragged
 		if not list and ns.unlocked then list, total = {}, 0 end
 	end
+	-- Only while your pet isn't happy, if you want (asked on CurseForge, Dec 2026: "it shows all
+	-- the time, even when it isn't hungry")
+	if list and db.onlyHungry and not ns.unlocked then
+		local happiness = GetPetHappiness and GetPetHappiness()
+		if type(happiness) == "number" and not ns.IsSecret(happiness) and happiness >= 3 then list = nil end
+	end
 	if not list then
 		bar:Hide()
 		return
@@ -947,7 +953,8 @@ end)
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
-events:SetScript("OnEvent", function(self, event)
+events:SetScript("OnEvent", function(self, event, unit, powerType)
+	if event == "UNIT_POWER_UPDATE" and powerType ~= "HAPPINESS" then return end
 	if event == "PLAYER_LOGIN" then
 		db = ns.db.petFood
 		ns.Movable(bar, "petFood", { "CENTER", "CENTER", 160, -60 }, L.TAB_PET)
@@ -959,6 +966,8 @@ events:SetScript("OnEvent", function(self, event)
 		self:RegisterEvent("PLAYER_REGEN_DISABLED")
 		self:RegisterEvent("PLAYER_REGEN_ENABLED")
 		self:RegisterEvent("MERCHANT_SHOW")
+		pcall(self.RegisterEvent, self, "UNIT_HAPPINESS")
+		pcall(self.RegisterUnitEvent, self, "UNIT_POWER_UPDATE", "pet")
 		ns.UpdatePetFood()
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		-- The last moment the secure bar can still be hidden before combat

@@ -1,3 +1,8 @@
+# 1.12.5
+
+- **Range past 40 yards with Sniper Shot**: if you know Forever's Sniper Shot, its 45 yards are one more range step (40-45, then 45-100).
+- **Pet food only when your pet needs it**: the food bar now shows only while your pet isn't happy. A new option in the Pet tab (`/huntergod`) shows it all the time as before, and the bar can still be turned off there.
+
 # 1.12.4
 
 - Fixed a Lua error in the ammo icons (AmmoPick.lua:29): Forever has no global GetItemInfo.

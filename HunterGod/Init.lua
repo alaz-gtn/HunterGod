@@ -76,7 +76,7 @@ local defaults = {
 			off = { r = 0.73, g = 0.56, b = 0.36 },
 		},
 	},
-	petFood = { enabled = true, bar = true, hideInCombat = true, low = 10, merchant = true },
+	petFood = { enabled = true, bar = true, onlyHungry = true, hideInCombat = true, low = 10, merchant = true },
 	growl = { enabled = true, groups = false, miss = true },
 	petStatus = { happy = true, health = true, healthPct = 40, wrath = true },
 	petToast = { level = true, training = true, sound = true },
